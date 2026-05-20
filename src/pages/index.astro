@@ -1,11 +1,355 @@
 ---
-import Welcome from '../components/Welcome.astro';
-import Layout from '../layouts/Layout.astro';
+export const prerender = false;
 
-// Welcome to Astro! Wondering what to do next? Check out the Astro documentation at https://docs.astro.build
-// Don't want to use any of this? Delete everything in this file, the `assets`, `components`, and `layouts` directories, and start fresh.
+import '../styles/global.css';
+
+import Header from '../components/Header.astro';
+
 ---
+<Header />
 
-<Layout>
-	<Welcome />
-</Layout>
+
+    <main class="container">
+
+        <h1>
+            Sticker Album Tracker
+        </h1>
+
+        <p>
+            Track your stickers, duplicates and missing cards without creating an account.
+        </p>
+
+        <div class="cards">
+
+            <!-- OFFICIAL ALBUM -->
+
+            <button
+                class="album-card"
+                data-type="panini-world-cup-2026"
+                data-name="PANINI FIFA WORLD CUP 2026™"
+                data-total="980"
+            >
+
+                <h2>
+                    PANINI FIFA WORLD CUP 2026™
+                </h2>
+
+                <p>
+                    980 stickers
+                </p>
+
+            </button>
+
+            <!-- CUSTOM ALBUM -->
+
+            <div class="custom-card">
+
+                <h2>
+                    Create custom album
+                </h2>
+
+                <input
+                    type="text"
+                    id="custom-name"
+                    placeholder="Album name"
+                />
+
+                <input
+                    type="number"
+                    id="custom-total"
+                    placeholder="Total stickers"
+                    min="1"
+                />
+
+                <button id="create-custom">
+                    Create custom album
+                </button>
+
+            </div>
+
+        </div>
+
+        <div id="loading">
+            Creating album...
+        </div>
+
+    </main>
+
+</body>
+
+</html>
+
+<script>
+
+    //const API_URL = 'http://stickers-api.local/wp-json/stickers/v1';
+    const API_URL = import.meta.env.PUBLIC_API_URL;
+
+    const loading = document.getElementById('loading');
+
+    /**
+     * CREATE OFFICIAL ALBUM
+     */
+    document.querySelectorAll('.album-card').forEach(card => {
+
+        card.addEventListener('click', async () => {
+
+            const albumType = card.dataset.type;
+
+            loading.style.display = 'block';
+
+            try {
+
+                const response = await fetch(`${API_URL}/create-album`, {
+
+                    method: 'POST',
+
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+
+                    body: JSON.stringify({
+
+                        album_type: albumType
+
+                    })
+
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+
+                    alert(data.message || 'Error creating album.');
+
+                    return;
+                }
+
+                /**
+                 * SAVE ALBUM LOCALLY
+                 */
+                saveAlbumLocally({
+                    album_slug: data.album_slug,
+                    compare_slug: data.compare_slug,
+                    album_name: 'PANINI FIFA WORLD CUP 2026™'
+                });
+
+                /**
+                 * REDIRECT
+                 */
+                window.location.href = `/album/${data.album_slug}`;
+
+            } catch (error) {
+
+                console.error(error);
+
+                alert('Something went wrong.');
+
+            } finally {
+
+                loading.style.display = 'none';
+
+            }
+
+        });
+
+    });
+
+
+
+
+    /**
+     * CREATE CUSTOM ALBUM
+     */
+    document.getElementById('create-custom')
+        .addEventListener('click', async () => {
+
+            const name = document.getElementById('custom-name').value.trim();
+
+            const total = parseInt(
+                document.getElementById('custom-total').value
+            );
+
+            if (!name) {
+
+                alert('Please enter album name.');
+
+                return;
+            }
+
+            if (!total || total <= 0) {
+
+                alert('Please enter valid sticker count.');
+
+                return;
+            }
+
+            loading.style.display = 'block';
+
+            try {
+
+                const response = await fetch(`${API_URL}/create-album`, {
+
+                    method: 'POST',
+
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+
+                    body: JSON.stringify({
+
+                        album_type: 'custom',
+
+                        album_name: name,
+
+                        total_stickers: total
+
+                    })
+
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+
+                    alert(data.message || 'Error creating album.');
+
+                    return;
+                }
+
+                /**
+                 * SAVE LOCALLY
+                 */
+                saveAlbumLocally({
+                    album_slug: data.album_slug,
+                    compare_slug: data.compare_slug,
+                    album_name: name
+                });
+
+                /**
+                 * REDIRECT
+                 */
+                window.location.href = `/album/${data.album_slug}`;
+
+            } catch (error) {
+
+                console.error(error);
+
+                alert('Something went wrong.');
+
+            } finally {
+
+                loading.style.display = 'none';
+
+            }
+
+        });
+
+
+
+
+    /**
+     * LOCAL STORAGE
+     */
+    function saveAlbumLocally(album) {
+
+        let albums = [];
+
+        try {
+
+            albums = JSON.parse(
+                localStorage.getItem('my_albums')
+            ) || [];
+
+        } catch (e) {}
+
+        /**
+         * Prevent duplicates
+         */
+        const exists = albums.find(
+            item => item.album_slug === album.album_slug
+        );
+
+        if (!exists) {
+
+            albums.push(album);
+
+        }
+
+        localStorage.setItem(
+            'my_albums',
+            JSON.stringify(albums)
+        );
+
+    }
+
+</script>
+
+<style>
+
+    body{
+        margin:0;
+        font-family:Arial,sans-serif;
+        background:#f5f5f5;
+    }
+
+    .container{
+        max-width:1000px;
+        margin:0 auto;
+        padding:40px 20px;
+    }
+
+    h1{
+        margin-bottom:10px;
+    }
+
+    .cards{
+        display:grid;
+        grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
+        gap:20px;
+        margin-top:40px;
+    }
+
+    .album-card,
+    .custom-card{
+        background:#fff;
+        border-radius:20px;
+        padding:30px;
+        border:none;
+        text-align:left;
+        box-shadow:0 5px 20px rgba(0,0,0,0.08);
+    }
+
+    .album-card{
+        cursor:pointer;
+        transition:0.2s;
+    }
+
+    .album-card:hover{
+        transform:translateY(-3px);
+    }
+
+    .custom-card input{
+        width:100%;
+        padding:14px;
+        margin-bottom:15px;
+        border-radius:10px;
+        border:1px solid #ccc;
+        box-sizing:border-box;
+    }
+
+    .custom-card button{
+        width:100%;
+        padding:14px;
+        border:none;
+        border-radius:10px;
+        cursor:pointer;
+        font-weight:bold;
+    }
+
+    #loading{
+        display:none;
+        margin-top:30px;
+        font-weight:bold;
+    }
+
+</style>

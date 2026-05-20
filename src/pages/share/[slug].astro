@@ -1,0 +1,119 @@
+---
+const { slug } = Astro.params;
+
+import '../../styles/global.css';
+
+import Header from '../../components/Header.astro';
+
+import Footer from '../../components/Footer.astro';
+
+const res = await fetch(
+  `http://stickers-api.local/wp-json/stickers/v1/compare/${slug}`
+);
+
+const data = await res.json();
+
+const album = data.album;
+
+if (!data.success) {
+  throw new Error('Compare page not found');
+}
+---
+
+<Header
+    album={album}
+    noindex={true}
+/>
+
+<main class="container">
+<h1>
+    {data.album_name}
+</h1>
+
+<div
+        id="share_id"
+        class="share-id"
+    >
+
+        <span>
+            Album ID
+        </span>
+
+        <strong>
+            {album.compare_slug}
+        </strong>
+
+        <small>
+            Click to copy
+        </small>
+
+    </div>
+
+<h2>
+    Missing stickers
+</h2>
+<div class="grid">
+
+    {
+        data.missing.map((number) => (
+
+            <div class="missing sticker">
+                #{number}
+            </div>
+
+        ))
+    }
+
+</div>
+
+<h2>
+    Duplicates
+</h2>
+
+<div class="grid">
+
+    {
+        data.duplicates.map((item) => (
+
+            <div class="duplicate sticker">
+
+                #{item.sticker_number}
+
+                <strong>
+                    x{item.count}
+                </strong>
+
+            </div>
+
+        ))
+    }
+
+</div>
+</main>
+
+<script define:vars={{
+    compareSlug: album.compare_slug,
+
+}}>
+/**
+ * SHARE ID COPY
+ */
+document.getElementById('share_id')
+    .addEventListener('click', async () => {
+
+        await navigator.clipboard.writeText(
+            compareSlug
+        );
+
+        alert('Album ID copied');
+
+    });
+</script>
+<Footer />
+
+<style>
+#share_id {
+    display:inline-flex;
+    margin-bottom:24px;
+}
+</style>

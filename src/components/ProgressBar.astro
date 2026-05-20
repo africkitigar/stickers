@@ -1,0 +1,136 @@
+---
+const {
+    ownedCount,
+    totalStickers
+} = Astro.props;
+
+const progressPercent = Math.round(
+    (ownedCount / totalStickers) * 100
+);
+---
+
+<div class="progress-card">
+
+    <div class="progress-top">
+
+       <div
+            class="progress-percent"
+            id="progress-percent"
+        >
+
+            {progressPercent}
+            <span>%</span>
+
+        </div>
+
+        
+    </div>
+
+    <div class="progress-body">
+        <div class="progress-text">
+
+           <strong id="progress-count">
+                {ownedCount} / {totalStickers}
+           </strong>
+
+            <span>
+                collected
+            </span>
+
+        </div>
+
+     <div class="progress-bar">
+
+        <div
+             class="progress-fill"
+            id="progress-fill"
+            style={`width:${progressPercent}%`}
+        ></div>
+
+    </div>
+
+    </div>
+
+
+
+</div>
+
+<style>
+
+.progress-card {
+    background:#fff;
+    border-radius:28px;
+    padding:12px 24px;
+    box-shadow:0 8px 30px rgba(0,0,0,0.06);
+    line-height:1.2;
+    min-width:240px;
+    display:flex;
+    gap:10px
+}
+
+.progress-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:20px;
+}
+
+.progress-percent{
+    font-size:33px;
+    line-height:1;
+    font-weight:800;
+    color:#1f2674;
+    margin-bottom:-3px
+}
+.progress-percent span {
+    font-weight:400;
+}
+
+.progress-body {
+    flex:1;
+}
+
+.progress-percent span {
+    font-size:30px;
+}
+
+.progress-text{
+    text-align:right;
+    display:flex;
+    gap:12px;
+    align-items:center;
+    justify-content: flex-end;
+    margin:0 0 4px;
+}
+
+.progress-text strong{
+    font-size:16px;
+    color:#1f2674;
+}
+
+.progress-text span{
+    text-transform:uppercase;
+    letter-spacing:1px;
+    font-size:12px;
+    color:#7b7b98;
+}
+
+.progress-bar{
+    width:100%;
+    height:10px;
+    background:#d9d7e7;
+    border-radius:999px;
+    overflow:hidden;
+}
+
+.progress-fill{
+    height:100%;
+    border-radius:999px;
+    background:linear-gradient(
+        90deg,
+        #00796b,
+        #00a884
+    );
+}
+
+</style>

@@ -1,0 +1,1556 @@
+---
+
+export const prerender = false;
+
+import '../../styles/global.css';
+
+import Header from '../../components/Header.astro';
+
+import Footer from '../../components/Footer.astro';
+
+import ProgressBar from '../../components/ProgressBar.astro';
+
+const { slug } = Astro.params;
+
+const API_URL = 'http://stickers-api.local/wp-json/stickers/v1';
+
+const res = await fetch(
+    `${API_URL}/album/${slug}`
+);
+
+const data = await res.json();
+
+if (!data.success) {
+
+    throw new Error('Album not found');
+
+}
+
+const album = data.album;
+
+/**
+ * IMPORTANT
+ */
+const stickers = JSON.parse(
+    album.stickers_json || '{}'
+);
+
+/**
+ * CALCULATE OWNED COUNT
+ */
+let ownedCount = 0;
+
+if (album.default_owned == 1) {
+
+    ownedCount = album.total_stickers;
+
+    Object.values(stickers).forEach(count => {
+
+        count = parseInt(count);
+
+        /**
+         * Missing
+         */
+        if (count === 0) {
+
+            ownedCount--;
+
+        }
+
+    });
+
+} else {
+
+    Object.values(stickers).forEach(count => {
+
+        count = parseInt(count);
+
+        if (count >= 1) {
+
+            ownedCount++;
+
+        }
+
+    });
+
+}
+---
+
+<Header
+    album={album}
+    noindex={true}
+/>
+
+    <main class="container">
+
+        <div class="topbar">
+
+            <div class="album-heading">
+
+                <h1>
+                    {album.album_name}
+                </h1>
+
+                {
+    ownedCount === 0 && (
+
+        <div class="album-warning">
+
+            <div class="warning-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert-icon lucide-triangle-alert"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            </div>
+
+            <div class="warning-content">
+
+                <strong>
+                    Save this private album link
+                </strong>
+
+                <p>
+                    There is no login system.
+                    This link is the only way to access and edit your album later.
+                    Bookmark it or save it somewhere safe.
+                </p>
+
+                <div class="warning-actions">
+
+                    <button id="save-copy-inline" class="btn btn-outline">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy-icon lucide-copy"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg> Copy Private Link
+                    </button>
+
+                    <button id="save-native-inline" class="btn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-git-compare-arrows-icon lucide-git-compare-arrows"><circle cx="5" cy="6" r="3"/><path d="M12 6h5a2 2 0 0 1 2 2v7"/><path d="m15 9-3-3 3-3"/><circle cx="19" cy="18" r="3"/><path d="M12 18H7a2 2 0 0 1-2-2V9"/><path d="m9 15 3 3-3 3"/></svg> Save Link
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    )
+}
+
+                <ProgressBar
+                    ownedCount={ownedCount}
+                    totalStickers={album.total_stickers}
+                />
+
+
+
+            </div>
+
+            <div class="share links">
+
+                <div
+                    id="share_id"
+                    class="share-id"
+                >
+                    <div>
+                        <span>
+                            Your album ID
+                        </span>
+
+                        <strong>
+                            {album.compare_slug}
+                        </strong>
+
+                        <small>
+                            Click to copy
+                        </small>
+                    </div>
+
+                    <p>Use this ID to compare albums with friends  </p>
+
+                </div>
+
+
+
+                <button id="share-button">
+                   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-share2-icon lucide-share-2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg> Share
+                </button>
+
+                <button id="compare-button">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-git-compare-arrows-icon lucide-git-compare-arrows"><circle cx="5" cy="6" r="3"/><path d="M12 6h5a2 2 0 0 1 2 2v7"/><path d="m15 9-3-3 3-3"/><circle cx="19" cy="18" r="3"/><path d="M12 18H7a2 2 0 0 1-2-2V9"/><path d="m9 15 3 3-3 3"/></svg> Compare
+                </button>
+
+            </div>
+
+{
+    ownedCount > 0 && (
+
+        <details class="save-album-accordion">
+
+            <summary>
+
+                <div class="accordion-title">
+
+                    <div>
+
+                        <strong>
+                            Save your private album link
+                        </strong>
+
+                        <small>
+                            This link lets you edit your collection later
+                        </small>
+
+                    </div>
+
+                    <span class="accordion-icon">
+                        +
+                    </span>
+
+                </div>
+
+            </summary>
+
+            <div class="accordion-content">
+
+                <p>
+                    This is your private album link.
+                    There is no login system, so keep this link safe if you want to continue editing your collection later.
+                </p>
+
+                <p>
+                    Do not share this link publicly.
+                    Use the Share button above if you want to share your album with friends.
+                </p>
+
+                <div class="save-actions">
+
+                    <button id="save-copy">
+
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy-icon lucide-copy"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+
+                        Copy Private Link
+
+                    </button>
+
+                    <button id="save-native">
+
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-cloud-check-icon lucide-cloud-check"><path d="m17 15-5.5 5.5L9 18"/><path d="M5.516 16.07A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 3.501 7.327"/></svg>
+
+                        Save Private Link
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </details>
+
+    )
+}
+
+
+
+
+
+<!-- SHARE POPUP -->
+
+<div id="share-popup">
+
+    <div class="popup-inner">
+
+        <button
+            class="popup-close"
+            data-close="share-popup"
+        >
+            ×
+        </button>
+
+        <h3>
+            Share album
+        </h3>
+
+        <div class="share-actions">
+
+            <button id="share-native">
+                Share
+            </button>
+
+            <button id="share-copy">
+                Copy Album Link
+            </button>
+
+            <a
+                id="share-whatsapp"
+                target="_blank"
+            >
+                WhatsApp
+            </a>
+
+            <a
+                id="share-facebook"
+                target="_blank"
+            >
+                Facebook
+            </a>
+
+            <a
+                id="share-telegram"
+                target="_blank"
+            >
+                Telegram
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+
+
+<!-- COMPARE POPUP -->
+
+<div id="compare-popup">
+
+    <div class="popup-inner">
+
+        <button
+            class="popup-close"
+            data-close="compare-popup"
+        >
+            ×
+        </button>
+
+        <h3>
+            Compare Albums
+        </h3>
+
+        <p>
+            Enter your friend's album ID
+        </p>
+
+        <input
+            type="text"
+            id="compare-input"
+            placeholder="Example: UF11"
+        />
+
+        <button id="start-compare">
+            Compare
+        </button>
+
+    </div>
+
+</div>
+
+        </div>
+
+
+{
+    ownedCount === 0 && (
+
+        <div class="quick-start-guide">
+
+            <h3>
+                How sticker tracking works?
+            </h3>
+
+            <div class="guide-items">
+
+            <div class="guide-item">
+
+    <div class="guide-icon">
+
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-fingerprint-pattern-icon lucide-fingerprint-pattern"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
+
+    </div>
+
+    <div>
+
+        <strong>
+            Tap once
+        </strong>
+
+        <p>
+            Mark a sticker as owned
+        </p>
+
+    </div>
+
+</div>
+
+
+
+<div class="guide-item">
+
+    <div class="guide-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-stack-icon lucide-file-stack"><path d="M11 21a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1"/><path d="M16 16a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1"/><path d="M21 6a2 2 0 0 0-.586-1.414l-2-2A2 2 0 0 0 17 2h-3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1z"/></svg>
+
+    </div>
+
+    <div>
+
+        <strong>
+            Tap again
+        </strong>
+
+        <p>
+            Add duplicate stickers
+        </p>
+
+    </div>
+
+</div>
+
+
+
+<div class="guide-item">
+
+    <div class="guide-icon">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             width="22"
+             height="22"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             class="lucide lucide-settings-2">
+
+            <path d="M20 7h-9"/>
+            <path d="M14 17H5"/>
+            <circle cx="17" cy="17" r="3"/>
+            <circle cx="7" cy="7" r="3"/>
+
+        </svg>
+
+    </div>
+
+    <div>
+
+        <strong>
+            Hold tap / Right click
+        </strong>
+
+        <p>
+            Open advanced controls
+        </p>
+
+    </div>
+
+</div>
+
+            </div>
+
+        </div>
+
+    )
+}
+
+
+<div class="stats">
+
+    <div
+        class="stats-card active"
+        data-filter="all"
+    >
+        <strong id="all-count">0</strong>
+        All
+    </div>
+
+    <div
+        class="stats-card"
+        data-filter="owned"
+    >
+        <strong id="owned-count">0</strong>
+        Owned
+    </div>
+
+    <div
+        class="stats-card"
+        data-filter="duplicates"
+    >
+        <strong id="duplicate-count">0</strong>
+        Duplicates
+    </div>
+
+    <div
+        class="stats-card"
+        data-filter="missing"
+    >
+        <strong id="missing-count">0</strong>
+        Missing
+    </div>
+
+</div>
+
+        <div class="grid">
+
+            {
+                Array.from(
+                    { length: album.total_stickers },
+                    (_, index) => {
+
+                        const stickerNumber = index + 1;
+
+                        const ownedCount = parseInt(
+                            stickers[String(stickerNumber)] || 0
+                        );
+
+                        return (
+
+                            <div
+                                class={`sticker ${
+                                    ownedCount === 0
+                                        ? 'missing'
+                                        : ownedCount === 1
+                                        ? 'owned'
+                                        : 'duplicate'
+                                }`}
+                                data-number={stickerNumber}
+                                data-count={ownedCount}
+                                data-type={
+                                    ownedCount === 0
+                                        ? 'missing'
+                                        : ownedCount === 1
+                                        ? 'owned'
+                                        : 'duplicates'
+                                }
+                            >
+
+                                <span class="number">
+                                    {stickerNumber}
+                                </span>
+
+                                <span class="duplicate-badge">
+
+                                    {
+                                        ownedCount > 1
+                                            ? `x${ownedCount - 1}`
+                                            : ''
+                                    }
+
+                                </span>
+
+                            </div>
+
+                        );
+
+                    }
+                )
+            }
+
+        </div>
+
+
+<div class="faq-section">
+
+    <h2>
+        FAQ
+    </h2>
+
+    <!-- HOW LINKS WORK -->
+
+    <details class="faq-accordion">
+
+        <summary>
+
+            <div class="accordion-title">
+
+                <div>
+
+                    <strong>
+                        How album links work?
+                    </strong>
+
+                    <small>
+                        Private vs public album links
+                    </small>
+
+                </div>
+
+                <span class="accordion-icon">
+                    +
+                </span>
+
+            </div>
+
+        </summary>
+
+        <div class="accordion-content">
+
+            <h4>
+                Private Album Link
+            </h4>
+
+            <p>
+                Your private album link lets you edit and manage your collection.
+                There is no login system, so this link is the only way to access your album later.
+            </p>
+
+            <p>
+                Save it, bookmark it, or keep it somewhere safe.
+                Do not share it publicly.
+            </p>
+
+            <h4>
+                Public Share Link
+            </h4>
+
+            <p>
+                The public share link shows your missing and duplicate stickers.
+                Share it with friends so they can compare collections and find trades with you.
+            </p>
+
+        </div>
+
+    </details>
+
+
+
+    <!-- HOW COMPARE WORKS -->
+
+    <details class="faq-accordion">
+
+        <summary>
+
+            <div class="accordion-title">
+
+                <div>
+
+                    <strong>
+                        How compare works?
+                    </strong>
+
+                    <small>
+                        Compare albums using Album IDs
+                    </small>
+
+                </div>
+
+                <span class="accordion-icon">
+                    +
+                </span>
+
+            </div>
+
+        </summary>
+
+        <div class="accordion-content">
+
+            <p>
+                Every album has a unique Album ID.
+            </p>
+
+            <p>
+                Example:
+                <strong>
+                    {album.compare_slug}
+                </strong>
+            </p>
+
+            <p>
+                Ask a friend for their Album ID and use the Compare feature to instantly find:
+            </p>
+
+            <ul>
+
+                <li>
+                    matching duplicates
+                </li>
+
+                <li>
+                    missing stickers
+                </li>
+
+                <li>
+                    possible trades
+                </li>
+
+            </ul>
+
+        </div>
+
+    </details>
+
+
+
+    <!-- HOW TRACKING WORKS -->
+
+    <details class="faq-accordion">
+
+        <summary>
+
+            <div class="accordion-title">
+
+                <div>
+
+                    <strong>
+                        How sticker tracking works?
+                    </strong>
+
+                    <small>
+                        Quickly manage your collection
+                    </small>
+
+                </div>
+
+                <span class="accordion-icon">
+                    +
+                </span>
+
+            </div>
+
+        </summary>
+
+        <div class="accordion-content">
+
+            <p>
+                Tap or click a sticker once to mark it as owned.
+            </p>
+
+            <p>
+                Tap again to add duplicates.
+            </p>
+
+            <p>
+                Hold tap on mobile or right click on desktop to open advanced controls.
+            </p>
+
+            <p>
+                Advanced controls let you:
+            </p>
+
+            <ul>
+
+                <li>
+                    remove duplicates
+                </li>
+
+                <li>
+                    mark stickers as missing
+                </li>
+
+                <li>
+                    manually adjust sticker count
+                </li>
+
+            </ul>
+
+        </div>
+
+    </details>
+
+</div>        
+
+    <div id="sticker-popup">
+
+            <div class="popup-inner">
+            <button id="popup-close">
+                ×
+            </button>
+
+                <div id="popup-number">
+                    #1
+                </div>
+
+                <div class="popup-controls">
+
+                    <button id="popup-minus">
+                        -
+                    </button>
+
+                    <span id="popup-count">
+                        0
+                    </span>
+
+                    <button id="popup-plus">
+                        +
+                    </button>
+
+                </div>
+
+                <button id="popup-reset">
+                    Mark Missing
+                </button>
+
+            </div>
+
+        </div>
+
+    </main>
+<div id="toast"></div>
+<Footer />
+</body>
+
+</html>
+
+<script define:vars={{
+    slug,
+    API_URL,
+    compareSlug: album.compare_slug,
+     totalStickers: album.total_stickers
+}}>
+
+    let activeSticker = null;
+
+
+    const publicShareUrl =
+        `${window.location.origin}/share/${compareSlug}`;
+
+    const privateAlbumUrl =
+        window.location.href;
+
+    /**
+     * STICKER INTERACTION
+     */
+    document.querySelectorAll('.sticker')
+        .forEach(sticker => {
+
+            /**
+             * LEFT CLICK
+             */
+            sticker.addEventListener('click', async () => {
+
+                let count = parseInt(
+                    sticker.dataset.count || 0
+                );
+
+                count++;
+
+                await updateSticker(
+                    sticker,
+                    count
+                );
+
+            });
+
+
+
+
+            /**
+             * RIGHT CLICK
+             */
+            /**
+            * RIGHT CLICK
+            */
+            sticker.addEventListener('contextmenu', (e) => {
+
+                e.preventDefault();
+
+                openStickerPopup(sticker);
+
+            });
+
+
+            let pressTimer;
+
+            sticker.addEventListener('touchstart', () => {
+
+                pressTimer = setTimeout(() => {
+
+                    openStickerPopup(sticker);
+
+                }, 500);
+
+            });
+
+            sticker.addEventListener('touchend', () => {
+
+                clearTimeout(pressTimer);
+
+            });
+
+        });
+
+
+    /**
+     * POPUP
+     */
+    function openStickerPopup(sticker)
+    {
+
+        activeSticker = sticker;
+
+        const count = parseInt(
+            sticker.dataset.count || 0
+        );
+
+        document.getElementById('popup-number')
+            .innerHTML =
+                `#${sticker.dataset.number}`;
+
+        document.getElementById('popup-count')
+            .innerHTML = count;
+
+        document.getElementById('sticker-popup')
+            .style.display = 'flex';
+
+    }
+
+    document.getElementById('popup-plus')
+    .addEventListener('click', async () => {
+
+        let count = parseInt(
+            activeSticker.dataset.count || 0
+        );
+
+        count++;
+
+        document.getElementById('popup-count')
+            .innerHTML = count;
+
+        await updateSticker(
+            activeSticker,
+            count
+        );
+
+    });
+
+document.getElementById('popup-minus')
+    .addEventListener('click', async () => {
+
+        let count = parseInt(
+            activeSticker.dataset.count || 0
+        );
+
+        count--;
+
+        if (count < 0) {
+            count = 0;
+        }
+
+        document.getElementById('popup-count')
+            .innerHTML = count;
+
+        await updateSticker(
+            activeSticker,
+            count
+        );
+
+    });
+
+    document.getElementById('popup-reset')
+    .addEventListener('click', async () => {
+
+        document.getElementById('popup-count')
+            .innerHTML = 0;
+
+        await updateSticker(
+            activeSticker,
+            0
+        );
+
+    });
+
+    document.getElementById('sticker-popup')
+    .addEventListener('click', (e) => {
+
+        if (e.target.id === 'sticker-popup') {
+
+            e.currentTarget.style.display = 'none';
+
+        }
+
+    });
+
+    document.getElementById('popup-close')
+    .addEventListener('click', () => {
+
+        document.getElementById('sticker-popup')
+            .style.display = 'none';
+
+    });
+
+
+    /**
+     * UPDATE STICKER
+     */
+    async function updateSticker(sticker, count)
+    {
+
+        count = parseInt(count || 0);
+
+        const stickerNumber = sticker.dataset.number;
+
+        /**
+         * Optimistic UI
+         */
+        sticker.dataset.count = count;
+
+        renderSticker(
+            sticker,
+            count
+        );
+
+        updateStats();
+
+        /**
+         * Save to DB
+         */
+        try {
+
+            await fetch(
+                `${API_URL}/update-sticker`,
+                {
+
+                    method: 'POST',
+
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+
+                    body: JSON.stringify({
+
+                        slug: slug,
+
+                        sticker_number: stickerNumber,
+
+                        owned_count: count
+
+                    })
+
+                }
+            );
+
+        } catch (error) {
+
+            console.error(error);
+
+        }
+
+    }
+
+
+
+
+    /**
+     * RENDER STICKER
+     */
+    function renderSticker(sticker, count)
+    {
+
+        count = parseInt(count || 0);
+
+        sticker.classList.remove(
+            'missing',
+            'owned',
+            'duplicate'
+        );
+
+        const badge = sticker.querySelector(
+            '.duplicate-badge'
+        );
+
+        /**
+         * Missing
+         */
+        if (count === 0) {
+
+            sticker.classList.add('missing');
+
+            badge.innerHTML = '';
+
+        }
+
+        /**
+         * Owned
+         */
+        else if (count === 1) {
+
+            sticker.classList.add('owned');
+
+            badge.innerHTML = '';
+
+        }
+
+        /**
+         * Duplicates
+         */
+        else {
+
+            sticker.classList.add('duplicate');
+
+            badge.innerHTML = `x${count - 1}`;
+
+        }
+
+    }
+
+
+
+
+    /**
+     * UPDATE STATS
+     */
+    function updateStats()
+    {
+
+        const stickers = document.querySelectorAll('.sticker');
+
+        let owned = 0;
+
+        let duplicates = 0;
+
+        let missing = 0;
+
+        stickers.forEach(sticker => {
+
+            const count = parseInt(
+                sticker.dataset.count || 0
+            );
+
+            /**
+             * Missing
+             */
+            if (count === 0) {
+
+                missing++;
+
+            }
+
+            /**
+             * Owned
+             */
+            if (count >= 1) {
+
+                owned++;
+
+            }
+
+            /**
+             * Duplicates
+             */
+            if (count > 1) {
+
+                duplicates += (count - 1);
+
+            }
+
+        });
+
+       document.getElementById('all-count')
+        .innerHTML = totalStickers;
+
+        document.getElementById('owned-count')
+            .innerHTML = owned;
+
+        document.getElementById('duplicate-count')
+            .innerHTML = duplicates;
+
+        document.getElementById('missing-count')
+            .innerHTML = missing;
+
+
+            /**
+            * UPDATE PROGRESS BAR
+            */
+            const progressPercent = Math.round(
+                (owned / totalStickers) * 100
+            );
+
+            document.getElementById('progress-percent')
+                .innerHTML =
+                    `${progressPercent}<span>%</span>`;
+
+            document.getElementById('progress-count')
+                .innerHTML =
+                    `${owned} / ${totalStickers}`;
+
+            document.getElementById('progress-fill')
+                .style.width =
+                    `${progressPercent}%`;
+
+            }
+
+
+
+
+
+    updateStats();
+
+
+
+
+/**
+* Fitler sticers
+*/
+document.querySelectorAll('.stats-card')
+    .forEach(card => {
+
+        card.addEventListener('click', () => {
+
+            const filter = card.dataset.filter;
+
+            /**
+             * Active state
+             */
+            document.querySelectorAll('.stats-card')
+                .forEach(item => {
+
+                    item.classList.remove('active');
+
+                });
+
+            card.classList.add('active');
+
+            /**
+             * Filter stickers
+             */
+            document.querySelectorAll('.sticker')
+                .forEach(sticker => {
+
+                    /**
+                     * ALL
+                     */
+                    if (filter === 'all') {
+
+                        sticker.style.display = 'flex';
+
+                        return;
+
+                    }
+
+                    /**
+                     * Match
+                     */
+                    if (
+                        sticker.dataset.type === filter
+                    ) {
+
+                        sticker.style.display = 'flex';
+
+                    } else {
+
+                        sticker.style.display = 'none';
+
+                    }
+
+                });
+
+        });
+
+    });
+
+
+/**
+* Sticky stats filter
+*/
+/*const stats = document.querySelector('.stats');
+
+function handleStickyStats() {
+
+    const rect = stats.getBoundingClientRect();
+
+
+    if (rect.bottom <= 0) {
+
+        stats.classList.add('sticky');
+
+    } else {
+
+        stats.classList.remove('sticky');
+
+    }
+
+}
+
+window.addEventListener('scroll', handleStickyStats);
+
+handleStickyStats();*/
+
+
+
+
+
+/**
+ * SHARE ID COPY
+ */
+document.getElementById('share_id')
+    .addEventListener('click', async () => {
+
+        await navigator.clipboard.writeText(
+            compareSlug
+        );
+
+        showToast('Album ID copied');
+
+    });
+
+
+
+
+
+/**
+ * OPEN SHARE POPUP
+ */
+document.getElementById('share-button')
+    .addEventListener('click', () => {
+
+        document.getElementById('share-popup')
+            .style.display = 'flex';
+
+    });
+
+
+
+
+
+/**
+ * OPEN COMPARE POPUP
+ */
+document.getElementById('compare-button')
+    .addEventListener('click', () => {
+
+        document.getElementById('compare-popup')
+            .style.display = 'flex';
+
+    });
+
+
+
+
+
+/**
+ * CLOSE POPUPS
+ */
+document.querySelectorAll('.popup-close')
+    .forEach(button => {
+
+        button.addEventListener('click', () => {
+
+            document.getElementById(
+                button.dataset.close
+            ).style.display = 'none';
+
+        });
+
+    });
+
+
+
+
+
+/**
+ * CLICK OUTSIDE CLOSE
+ */
+['share-popup', 'compare-popup']
+    .forEach(id => {
+
+        document.getElementById(id)
+            .addEventListener('click', (e) => {
+
+                if (e.target.id === id) {
+
+                    e.currentTarget.style.display = 'none';
+
+                }
+
+            });
+
+    });
+
+
+
+
+
+/**
+ * SHARE LINKS
+ */
+const albumUrl = publicShareUrl;
+
+document.getElementById('share-whatsapp')
+    .href =
+        `https://wa.me/?text=${encodeURIComponent(albumUrl)}`;
+
+document.getElementById('share-facebook')
+    .href =
+        `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(albumUrl)}`;
+
+document.getElementById('share-telegram')
+    .href =
+        `https://t.me/share/url?url=${encodeURIComponent(albumUrl)}`;
+
+
+
+
+
+/**
+ * COPY FULL LINK
+ */
+document.getElementById('share-copy')
+    .addEventListener('click', async () => {
+
+        await navigator.clipboard.writeText(
+            albumUrl
+        );
+
+        alert('Album link copied');
+
+    });
+
+
+
+
+
+/**
+ * NATIVE SHARE
+ */
+document.getElementById('share-native')
+    .addEventListener('click', async () => {
+
+        if (navigator.share) {
+
+            try {
+
+                await navigator.share({
+
+                    title: album?.album_name || 'Sticker Album',
+
+                    url: albumUrl
+
+                });
+
+            } catch (error) {}
+
+        } else {
+
+            alert('Native sharing not supported');
+
+        }
+
+    });
+
+
+
+
+
+/**
+ * START COMPARE
+ */
+document.getElementById('start-compare')
+    .addEventListener('click', () => {
+
+        const compareId = document
+            .getElementById('compare-input')
+            .value
+            .trim()
+            .toUpperCase();
+
+        if (!compareId) {
+
+            alert('Enter album ID');
+
+            return;
+
+        }
+
+        /**
+         * Redirect
+         */
+        window.location.href =
+            `/compare/${compareSlug}/${compareId}`;
+
+    });
+
+
+/**
+ * PRIVATE ALBUM SAVE
+ */
+
+ document
+    .getElementById('save-copy')
+    .addEventListener('click', async () => {
+
+        await navigator.clipboard.writeText(privateAlbumUrl);
+
+        showToast('Private album link copied');
+
+    });
+
+document
+    .getElementById('save-native')
+    .addEventListener('click', async () => {
+
+        if (navigator.share) {
+
+            await navigator.share({
+
+                title: 'My Sticker Album',
+                text: 'Save my private album link',
+                url: privateAlbumUrl
+
+            });
+
+        } else {
+
+            window.prompt(
+                'Copy your private album link:',
+                privateAlbumUrl
+            );
+
+        }
+
+    });   
+
+
+
+    document
+    .getElementById('save-copy-inline')
+    ?.addEventListener('click', async () => {
+
+        await navigator.clipboard.writeText(
+            privateAlbumUrl
+        );
+
+        showToast('Private album link copied');
+
+    });
+
+document
+    .getElementById('save-native-inline')
+    ?.addEventListener('click', async () => {
+
+        if (navigator.share) {
+
+            await navigator.share({
+                title: 'My Sticker Album',
+                url: privateAlbumUrl
+            });
+
+        } else {
+
+            window.prompt(
+                'Copy your private album link:',
+                privateAlbumUrl
+            );
+
+        }
+
+    });
+
+/* TOAST */
+function showToast(message)
+{
+
+    const toast =
+        document.getElementById('toast');
+
+    toast.innerHTML = message;
+
+    toast.classList.add('active');
+
+    clearTimeout(
+        window.toastTimeout
+    );
+
+    window.toastTimeout =
+        setTimeout(() => {
+
+            toast.classList.remove('active');
+
+        }, 2200);
+
+}
+</script>
+

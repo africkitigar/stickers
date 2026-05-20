@@ -1,0 +1,268 @@
+---
+export const prerender = false;
+
+import '../../../styles/global.css';
+
+import Header from '../../../components/Header.astro';
+
+import Footer from '../../../components/Footer.astro';
+
+const { mine, theirs } = Astro.params;
+
+const API_URL = 'http://stickers-api.local/wp-json/stickers/v1';
+
+/**
+ * FETCH BOTH ALBUMS
+ */
+const [mineRes, theirsRes] = await Promise.all([
+    fetch(`${API_URL}/compare/${mine}`),
+    fetch(`${API_URL}/compare/${theirs}`)
+]);
+
+const mineData = await mineRes.json();
+const theirsData = await theirsRes.json();
+
+if (!mineData.success || !theirsData.success) {
+
+    throw new Error('Compare albums not found');
+
+}
+
+const myAlbum = mineData.album;
+const theirAlbum = theirsData.album;
+
+/**
+ * SAFETY CHECK
+ */
+if (myAlbum.album_type !== theirAlbum.album_type) {
+    throw new Error('Albums are not the same type');
+}
+
+/**
+ * PARSE STICKERS
+ */
+const myMissing = mineData.missing || [];
+const theirMissing = theirsData.missing || [];
+
+const myDuplicates = mineData.duplicates || [];
+const theirDuplicates = theirsData.duplicates || [];
+
+const tradesForThem = [];
+const tradesForMe = [];
+
+myDuplicates.forEach(sticker => {
+
+    if (
+        theirMissing.includes(
+            sticker.sticker_number
+        )
+    ) {
+
+        tradesForThem.push(
+            sticker.sticker_number
+        );
+
+    }
+
+});
+
+theirDuplicates.forEach(sticker => {
+
+    if (
+        myMissing.includes(
+            sticker.sticker_number
+        )
+    ) {
+
+        tradesForMe.push(
+            sticker.sticker_number
+        );
+
+    }
+
+});
+
+/**
+ * PERFECT MATCHES
+ */
+const directTrades = [];
+
+const usedReceives = [];
+
+tradesForThem.forEach(giveSticker => {
+
+    const availableReceive = tradesForMe.find(receiveSticker => {
+
+        return !usedReceives.includes(
+            receiveSticker
+        );
+
+    });
+
+    if (availableReceive) {
+
+        directTrades.push({
+            give: giveSticker,
+            receive: availableReceive
+        });
+
+        usedReceives.push(
+            availableReceive
+        );
+
+    }
+
+});
+---
+
+<Header
+    noindex={true}
+/>
+
+
+<main class="compare-page container">
+
+    <h1>
+        {myAlbum.album_name}
+    </h1>
+
+    <div class="compare-ids">
+
+        <strong>{mine}</strong>
+        vs
+        <strong>{theirs}</strong>
+
+    </div>
+
+    <p class="compare-subtitle">
+        Here you can see which stickers you can trade with each other.
+    </p>
+
+        <div class="trade-section">
+
+        <h2>
+            Suggested Trades
+        </h2>
+
+        {
+            directTrades.length > 0 ? (
+
+                <div class="trade-list">
+
+                    {
+                        directTrades.map(trade => (
+
+                            <div class="trade-item">
+
+                                <span>
+                                    You give <strong>#{trade.give}</strong>
+                                </span>
+
+                                <span class="separator">
+                                    ↔
+                                </span>
+
+                                <span>
+                                    You receive <strong>#{trade.receive}</strong>
+                                </span>
+
+                            </div>
+
+                        ))
+                    }
+
+                </div>
+
+            ) : (
+
+                <p>
+                    No direct trades found.
+                </p>
+
+            )
+        }
+
+    </div>
+
+
+
+    </div>
+
+
+    <div class="possible-trades-grid">
+
+    <div class="compare-box">
+
+        <h2>
+            {mine} can give to {theirs}
+        </h2>
+
+        {
+            tradesForThem.length > 0 ? (
+
+                <div class="stickers-list">
+
+                    {
+                        tradesForThem.map(number => (
+
+                            <span>
+                                #{number}
+                            </span>
+
+                        ))
+                    }
+
+                </div>
+
+            ) : (
+
+                <p>
+                    No matching duplicates.
+                </p>
+
+            )
+        }
+
+    </div>
+
+    <div class="compare-box">
+
+        <h2>
+            {theirs} can give to {mine}
+        </h2>
+
+        {
+            tradesForMe.length > 0 ? (
+
+                <div class="stickers-list">
+
+                    {
+                        tradesForMe.map(number => (
+
+                            <span>
+                                #{number}
+                            </span>
+
+                        ))
+                    }
+
+                </div>
+
+            ) : (
+
+                <p>
+                    No matching duplicates.
+                </p>
+
+            )
+        }
+
+    </div>
+
+</div>
+
+
+
+</main>
+
+<Footer />
