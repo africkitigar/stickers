@@ -1,0 +1,233 @@
+---
+interface Props {
+    album: any;
+    slug: string;
+    API_URL: string;
+    ownedCount: number;
+}
+
+const { album, slug, API_URL, ownedCount } = Astro.props;
+---
+
+<!-- SHARE POPUP -->
+<div id="share-popup">
+    <div class="popup-inner">
+        <button class="popup-close" data-close="share-popup">×</button>
+        <h3>Share album</h3>
+        <div class="share-actions">
+            <button id="share-native">Share</button>
+            <button id="share-copy">Copy Album Link</button>
+            <a id="share-whatsapp" target="_blank">WhatsApp</a>
+            <a id="share-facebook" target="_blank">Facebook</a>
+            <a id="share-telegram" target="_blank">Telegram</a>
+        </div>
+    </div>
+</div>
+
+<!-- COMPARE POPUP -->
+<div id="compare-popup">
+    <div class="popup-inner">
+        <button class="popup-close" data-close="compare-popup">×</button>
+        <h3>Compare Albums</h3>
+        <p>Enter your friend's album ID</p>
+        <input type="text" id="compare-input" placeholder="Example: UF11" />
+        <button id="start-compare">Compare</button>
+    </div>
+</div>
+
+<!-- STICKER POPUP -->
+<div id="sticker-popup">
+    <div class="popup-inner">
+        <button id="popup-close">×</button>
+        <div id="popup-number">1</div>
+        <div class="popup-controls">
+            <button id="popup-minus">-</button>
+            <span id="popup-count">0</span>
+            <button id="popup-plus">+</button>
+        </div>
+        <button id="popup-reset">Mark Missing</button>
+    </div>
+</div>
+
+<!-- FAQ -->
+<div class="faq-section">
+    <h2>FAQ</h2>
+
+    <details class="faq-accordion">
+        <summary>
+            <div class="accordion-title">
+                <div>
+                    <strong>How album links work?</strong>
+                    <small>Private vs public album links</small>
+                </div>
+                <span class="accordion-icon">+</span>
+            </div>
+        </summary>
+        <div class="accordion-content">
+            <h4>Private Album Link</h4>
+            <p>Your private album link lets you edit and manage your collection. There is no login system, so this link is the only way to access your album later.</p>
+            <p>Save it, bookmark it, or keep it somewhere safe. Do not share it publicly.</p>
+            <h4>Public Share Link</h4>
+            <p>The public share link shows your missing and duplicate stickers. Share it with friends so they can compare collections and find trades with you.</p>
+        </div>
+    </details>
+
+    <details class="faq-accordion">
+        <summary>
+            <div class="accordion-title">
+                <div>
+                    <strong>How compare works?</strong>
+                    <small>Compare albums using Album IDs</small>
+                </div>
+                <span class="accordion-icon">+</span>
+            </div>
+        </summary>
+        <div class="accordion-content">
+            <p>Every album has a unique Album ID.</p>
+            <p>Example: <strong>{album.compare_slug}</strong></p>
+            <p>Ask a friend for their Album ID and use the Compare feature to instantly find:</p>
+            <ul>
+                <li>matching duplicates</li>
+                <li>missing stickers</li>
+                <li>possible trades</li>
+            </ul>
+        </div>
+    </details>
+
+    <details class="faq-accordion">
+        <summary>
+            <div class="accordion-title">
+                <div>
+                    <strong>How sticker tracking works?</strong>
+                    <small>Quickly manage your collection</small>
+                </div>
+                <span class="accordion-icon">+</span>
+            </div>
+        </summary>
+        <div class="accordion-content">
+            <p>Tap or click a sticker once to mark it as owned.</p>
+            <p>Tap again to add duplicates.</p>
+            <p>Hold tap on mobile or right click on desktop to open advanced controls.</p>
+            <ul>
+                <li>remove duplicates</li>
+                <li>mark stickers as missing</li>
+                <li>manually adjust sticker count</li>
+            </ul>
+        </div>
+    </details>
+</div>
+
+<script define:vars={{ 
+    compareSlug: album.compare_slug,
+    albumSlug: album.slug,
+    albumName: album.album_name,
+    API_URL,
+    slug
+}}>
+
+const publicShareUrl = `${window.location.origin}/share/${compareSlug}`;
+const privateAlbumUrl = window.location.href;
+
+/* SHARE LINKS */
+document.getElementById('share-whatsapp').href =
+    `https://wa.me/?text=${encodeURIComponent(publicShareUrl)}`;
+document.getElementById('share-facebook').href =
+    `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(publicShareUrl)}`;
+document.getElementById('share-telegram').href =
+    `https://t.me/share/url?url=${encodeURIComponent(publicShareUrl)}`;
+
+document.getElementById('share-copy').addEventListener('click', async () => {
+    await navigator.clipboard.writeText(publicShareUrl);
+    alert('Album link copied');
+});
+
+document.getElementById('share-native').addEventListener('click', async () => {
+    if (navigator.share) {
+        try {
+            await navigator.share({ title: albumName || 'Sticker Album', url: publicShareUrl });
+        } catch (error) {}
+    } else {
+        alert('Native sharing not supported');
+    }
+});
+
+/* SHARE / COMPARE OPEN */
+document.getElementById('share-button')?.addEventListener('click', () => {
+    document.getElementById('share-popup').style.display = 'flex';
+});
+
+document.getElementById('compare-button')?.addEventListener('click', () => {
+    document.getElementById('compare-popup').style.display = 'flex';
+});
+
+/* CLOSE POPUPS */
+document.querySelectorAll('.popup-close').forEach(button => {
+    button.addEventListener('click', () => {
+        document.getElementById(button.dataset.close).style.display = 'none';
+    });
+});
+
+['share-popup', 'compare-popup'].forEach(id => {
+    document.getElementById(id).addEventListener('click', (e) => {
+        if (e.target.id === id) e.currentTarget.style.display = 'none';
+    });
+});
+
+/* COMPARE */
+document.getElementById('start-compare').addEventListener('click', () => {
+    const compareId = document.getElementById('compare-input').value.trim().toUpperCase();
+    if (!compareId) { alert('Enter album ID'); return; }
+    window.location.href = `/compare/${compareSlug}/${compareId}`;
+});
+
+/* SHARE ID COPY */
+document.getElementById('share_id')?.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(compareSlug);
+    showToast('Album ID copied');
+});
+
+/* PRIVATE LINK SAVE */
+document.getElementById('save-copy')?.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(privateAlbumUrl);
+    showToast('Private album link copied');
+});
+
+document.getElementById('save-copy-inline')?.addEventListener('click', async () => {
+    await navigator.clipboard.writeText(privateAlbumUrl);
+    showToast('Private album link copied');
+});
+
+document.getElementById('save-native')?.addEventListener('click', async () => {
+    if (navigator.share) {
+        await navigator.share({ title: 'My Sticker Album', text: 'Save my private album link', url: privateAlbumUrl });
+    } else {
+        window.prompt('Copy your private album link:', privateAlbumUrl);
+    }
+});
+
+document.getElementById('save-native-inline')?.addEventListener('click', async () => {
+    if (navigator.share) {
+        await navigator.share({ title: 'My Sticker Album', url: privateAlbumUrl });
+    } else {
+        window.prompt('Copy your private album link:', privateAlbumUrl);
+    }
+});
+
+/* LOCAL STORAGE */
+const STORAGE_KEY = 'albumswin_my_albums';
+const existing = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+if (!existing.find(item => item.slug === albumSlug)) {
+    existing.push({ slug: albumSlug, album_name: albumName });
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
+}
+
+/* TOAST */
+function showToast(message) {
+    const toast = document.getElementById('toast');
+    toast.innerHTML = message;
+    toast.classList.add('active');
+    clearTimeout(window.toastTimeout);
+    window.toastTimeout = setTimeout(() => toast.classList.remove('active'), 2200);
+}
+
+</script>

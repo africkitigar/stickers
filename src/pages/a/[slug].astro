@@ -1,0 +1,2708 @@
+---
+
+export const prerender = false;
+
+import '../../styles/global.css';
+
+import Header from '../../components/Header.astro';
+
+import Footer from '../../components/Footer.astro';
+
+import ProgressBar from '../../components/ProgressBar.astro';
+
+
+
+
+import {
+    getStickerData,
+    getStickerGroups,
+    getFlagUrl,
+    getStickerLabelMap 
+} from '../../data/albums/panini_wc_2026_sticker_mapping_ts';
+
+
+
+const stickerGroups =
+    getStickerGroups();
+
+import { getStickerGroups, getFlagUrl } from '../../data/albums/panini_wc_2026_sticker_mapping_ts';
+
+
+const { slug } = Astro.params;
+
+const API_URL = import.meta.env.PUBLIC_API_URL;
+
+const res = await fetch(
+    `${API_URL}/album/${slug}`
+);
+
+const data = await res.json();
+
+if (!data.success) {
+
+    throw new Error('Album not found');
+
+}
+
+const album = data.album;
+
+/**
+ * IMPORTANT
+ */
+const stickers = JSON.parse(
+    album.stickers_json || '{}'
+);
+
+/**
+ * CALCULATE OWNED COUNT
+ */
+let ownedCount = 0;
+
+if (album.default_owned == 1) {
+
+    ownedCount = album.total_stickers;
+
+    Object.values(stickers).forEach(count => {
+
+        count = parseInt(count);
+
+        /**
+         * Missing
+         */
+        if (count === 0) {
+
+            ownedCount--;
+
+        }
+
+    });
+
+} else {
+
+    Object.values(stickers).forEach(count => {
+
+        count = parseInt(count);
+
+        if (count >= 1) {
+
+            ownedCount++;
+
+        }
+
+    });
+
+}
+
+
+const stickerLabelMap = Number(album.wp_album_id) === 11
+    ? getStickerLabelMap()
+    : {};
+---
+
+<Header
+    album={album}
+    noindex={true}
+/>
+
+
+
+
+    <main class="container">
+
+        <div class="topbar">
+
+            <div class="album-heading">
+            <!-- TRADES NOTIFICATION -->
+<button id="trades-btn" class="trades-notify-btn" style="display:none;">
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-arrow-left-right-icon lucide-arrow-left-right"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></svg>
+    Trade Requests
+    <span id="trades-badge">0</span>
+</button>
+
+<!-- TRADES POPUP -->
+<div id="trades-popup">
+    <div class="popup-inner">
+        <button class="popup-close" data-close="trades-popup">×</button>
+        <h3>Trade Requests</h3>
+        <div id="trades-list">
+            <p>Loading...</p>
+        </div>
+    </div>
+</div>
+
+                <h1>
+                    {album.album_name} 
+                </h1>
+
+                {
+    ownedCount === 0 && (
+
+        <div class="album-warning">
+
+            <div class="warning-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert-icon lucide-triangle-alert"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>
+            </div>
+
+            <div class="warning-content">
+
+                <strong>
+                    Save this private album link
+                </strong>
+
+                <p>
+                    There is no login system.
+                    This link is the only way to access and edit your album later.
+                    Bookmark it or save it somewhere safe.
+                </p>
+
+                <div class="warning-actions">
+
+                    <button id="save-copy-inline" class="btn btn-outline">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy-icon lucide-copy"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg> Copy Private Link
+                    </button>
+
+                    <button id="save-native-inline" class="btn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-git-compare-arrows-icon lucide-git-compare-arrows"><circle cx="5" cy="6" r="3"/><path d="M12 6h5a2 2 0 0 1 2 2v7"/><path d="m15 9-3-3 3-3"/><circle cx="19" cy="18" r="3"/><path d="M12 18H7a2 2 0 0 1-2-2V9"/><path d="m9 15 3 3-3 3"/></svg> Save Link
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    )
+}
+
+                <ProgressBar
+                    ownedCount={ownedCount}
+                    totalStickers={album.total_stickers}
+                />
+
+
+
+            </div>
+
+            <div class="share links">
+
+                <div class="shareid-wrap">
+                    <div
+                    id="share_id"
+                    class="share-id"
+                    >
+                    <div>
+                        <span>
+                            Your album ID
+                        </span>
+
+                        <strong>
+                            {album.compare_slug}
+                        </strong>
+
+                        <small>
+                            Click to copy
+                        </small>
+                    </div>
+
+                    <p>Use this ID to compare albums with friends  </p>
+
+                    </div>
+
+
+
+                    <div class="album-qr">
+
+                        <canvas id="album-qr"></canvas>
+
+                        <small>
+                            Scan to compare albums
+                        </small>
+
+                    </div>
+                </div>
+
+
+                
+
+
+
+
+
+                <button id="share-button">
+                   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-share2-icon lucide-share-2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" x2="15.42" y1="13.51" y2="17.49"/><line x1="15.41" x2="8.59" y1="6.51" y2="10.49"/></svg> Share
+                </button>
+
+                <button id="compare-button">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-git-compare-arrows-icon lucide-git-compare-arrows"><circle cx="5" cy="6" r="3"/><path d="M12 6h5a2 2 0 0 1 2 2v7"/><path d="m15 9-3-3 3-3"/><circle cx="19" cy="18" r="3"/><path d="M12 18H7a2 2 0 0 1-2-2V9"/><path d="m9 15 3 3-3 3"/></svg> Compare
+                </button>
+
+            </div>
+
+{
+    ownedCount > 0 && (
+
+        <details class="save-album-accordion">
+
+            <summary>
+
+                <div class="accordion-title">
+
+                    <div>
+
+                        <strong>
+                            Save your private album link
+                        </strong>
+
+                        <small>
+                            This link lets you edit your collection later
+                        </small>
+
+                    </div>
+
+                    <span class="accordion-icon">
+                        +
+                    </span>
+
+                </div>
+
+            </summary>
+
+            <div class="accordion-content">
+
+                <p>
+                    This is your private album link.
+                    There is no login system, so keep this link safe if you want to continue editing your collection later.
+                </p>
+
+                <p>
+                    Do not share this link publicly.
+                    Use the Share button above if you want to share your album with friends.
+                </p>
+
+                <div class="save-actions">
+
+                    <button id="save-copy">
+
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-copy-icon lucide-copy"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+
+                        Copy Private Link
+
+                    </button>
+
+                    <button id="save-native">
+
+                        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-cloud-check-icon lucide-cloud-check"><path d="m17 15-5.5 5.5L9 18"/><path d="M5.516 16.07A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 3.501 7.327"/></svg>
+
+                        Save Private Link
+
+                    </button>
+
+                </div>
+
+            </div>
+
+        </details>
+
+    )
+}
+
+
+
+
+
+<!-- SHARE POPUP -->
+
+<div id="share-popup">
+
+    <div class="popup-inner">
+
+        <button
+            class="popup-close"
+            data-close="share-popup"
+        >
+            ×
+        </button>
+
+        <h3>
+            Share album
+        </h3>
+
+        <div class="share-actions">
+
+            <button id="share-native">
+                Share
+            </button>
+
+            <button id="share-copy">
+                Copy Album Link
+            </button>
+
+            <a
+                id="share-whatsapp"
+                target="_blank"
+            >
+                WhatsApp
+            </a>
+
+            <a
+                id="share-facebook"
+                target="_blank"
+            >
+                Facebook
+            </a>
+
+            <a
+                id="share-telegram"
+                target="_blank"
+            >
+                Telegram
+            </a>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+
+
+<!-- COMPARE POPUP -->
+
+<div id="compare-popup">
+    <div class="popup-inner">
+        <button class="popup-close" data-close="compare-popup">×</button>
+
+        <h3>Compare Albums</h3>
+
+        <!-- SCAN OPCIJA -->
+        <button id="compare-with-me" class="compare-scan-btn">
+            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><rect width="3" height="3" x="5" y="5"/><rect width="3" height="3" x="16" y="5"/><rect width="3" height="3" x="5" y="16"/><path d="M21 21v-3a2 2 0 0 0-2-2h-3"/><path d="M21 18h-3v3"/></svg>
+            Scan Friend's QR Code
+        </button>
+
+        <div class="compare-divider">
+            <span>or enter manually</span>
+        </div>
+
+        <!-- MANUAL OPCIJA -->
+        <input
+            type="text"
+            id="compare-input"
+            placeholder="Example: UF11"
+        />
+
+        <button id="start-compare">
+            Compare
+        </button>
+
+    </div>
+</div>
+
+        </div>
+
+
+
+
+{
+    ownedCount === 0 && (
+
+        <div class="quick-start-guide">
+
+            <h3>
+                How sticker tracking works?
+            </h3>
+
+            <div class="guide-items">
+
+            <div class="guide-item">
+
+    <div class="guide-icon">
+
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-fingerprint-pattern-icon lucide-fingerprint-pattern"><path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/><path d="M14 13.12c0 2.38 0 6.38-1 8.88"/><path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/><path d="M2 12a10 10 0 0 1 18-6"/><path d="M2 16h.01"/><path d="M21.8 16c.2-2 .131-5.354 0-6"/><path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/><path d="M8.65 22c.21-.66.45-1.32.57-2"/><path d="M9 6.8a6 6 0 0 1 9 5.2v2"/></svg>
+
+    </div>
+
+    <div>
+
+        <strong>
+            Tap once
+        </strong>
+
+        <p>
+            Mark a sticker as owned
+        </p>
+
+    </div>
+
+</div>
+
+
+
+<div class="guide-item">
+
+    <div class="guide-icon">
+<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-stack-icon lucide-file-stack"><path d="M11 21a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1"/><path d="M16 16a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1"/><path d="M21 6a2 2 0 0 0-.586-1.414l-2-2A2 2 0 0 0 17 2h-3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1z"/></svg>
+
+    </div>
+
+    <div>
+
+        <strong>
+            Tap again
+        </strong>
+
+        <p>
+            Add duplicate stickers
+        </p>
+
+    </div>
+
+</div>
+
+
+
+<div class="guide-item">
+
+    <div class="guide-icon">
+
+        <svg xmlns="http://www.w3.org/2000/svg"
+             width="22"
+             height="22"
+             viewBox="0 0 24 24"
+             fill="none"
+             stroke="currentColor"
+             stroke-width="2"
+             stroke-linecap="round"
+             stroke-linejoin="round"
+             class="lucide lucide-settings-2">
+
+            <path d="M20 7h-9"/>
+            <path d="M14 17H5"/>
+            <circle cx="17" cy="17" r="3"/>
+            <circle cx="7" cy="7" r="3"/>
+
+        </svg>
+
+    </div>
+
+    <div>
+
+        <strong>
+            Hold tap / Right click
+        </strong>
+
+        <p>
+            Open advanced controls
+        </p>
+
+    </div>
+
+</div>
+
+            </div>
+
+        </div>
+
+    )
+}
+
+
+<div class="album-settings-wrap">
+<button id="settings-button" class="btn btn-outline">
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings-icon lucide-settings"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
+    Album Settings
+</button>
+
+<a href={`/swaps/${album.slug}`} class="btn btn-outline" id="swaps-btn">
+    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/></svg>
+    My Swaps
+</a>
+
+</div>
+
+<div id="settings-popup">
+
+    <div class="popup-inner">
+
+        <button
+            class="popup-close"
+            data-close="settings-popup"
+        >
+            ×
+        </button>
+
+        <h3>
+            Album Settings
+        </h3>
+
+        <div class="settings-box">
+
+<label class="fancy-toggle">
+    <input
+        type="checkbox"
+        id="enable-mostly-owned"
+        checked={parseInt(album.default_owned) === 1}
+    >
+
+    <span class="toggle-slider"></span>
+
+    <span class="toggle-label">
+        I already own most stickers
+    </span>
+</label>
+
+<p id="mostly-owned-text">
+    {
+        parseInt(album.default_owned) === 1
+            ? 'Mostly owned mode is enabled. If you disable it, your album progress will be fully reset.'
+            : 'Enable this if you already own most stickers. This will reset your album and mark all stickers as owned.'
+    }
+</p>
+
+<p class="settings-warning">
+    {
+        parseInt(album.default_owned) === 1
+            ? 'Disabling will clear all selected stickers and duplicates.'
+            : 'After enabling, you can use Mark missing stickers mode to quickly select stickers you still need.'
+    }
+</p>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+{
+    album.default_owned == 1 && (
+
+<div class="missing-mode-bar">
+
+    <label class="fancy-toggle">
+
+        <input
+            type="checkbox"
+            id="mark-missing-mode"
+        >
+
+        <span class="toggle-slider"></span>
+
+        <span class="toggle-label">
+
+            Mark missing stickers
+
+            <small>
+                Click stickers to quickly mark what you still need
+            </small>
+
+        </span>
+
+    </label>
+
+</div>
+
+    )
+}
+
+
+<div class="stats">
+
+    <div
+        class="stats-card active"
+        data-filter="all"
+    >
+        <strong id="all-count">0</strong>
+        All
+    </div>
+
+    <div
+        class="stats-card"
+        data-filter="owned"
+        style="display:none"
+    >
+        <strong id="owned-count">0</strong>
+        Owned
+    </div>
+
+    <div
+        class="stats-card"
+        data-filter="duplicates"
+    >
+        <strong id="duplicate-count">0</strong>
+        Duplicates
+    </div>
+
+    <div
+        class="stats-card"
+        data-filter="missing"
+    >
+        <strong id="missing-count">0</strong>
+        Missing
+    </div>
+
+</div>
+
+
+
+
+
+{
+    Number(album.wp_album_id) === 11 && (
+
+        <div class="group-filter-wrapper">
+
+            <div class="group-filter" id="group-filter">
+
+                {
+                    stickerGroups.map((group, index) => (
+
+                        <button 
+                            class={`group-btn ${
+                                index === 0
+                                    ? 'active'
+                                    : ''
+                            }`}
+                            data-group={group.code}
+                        >
+
+                            {
+                                group.code !== 'FWC' &&
+                                getFlagUrl(group.code) && (
+
+                                    <img 
+                                        src={getFlagUrl(group.code)} 
+                                        alt={group.name}
+                                        width="24"
+                                        height="18"
+                                        loading="lazy"
+                                    />
+
+                                )
+                            }
+
+                            <span class="group-btn-label">
+
+                                {
+                                    group.code === 'FWC'
+                                        ? '🏆 FWC'
+                                        : group.code
+                                }
+
+                            </span>
+
+                            <span 
+                                class="group-progress-ring"
+                                data-group-ring={group.code}
+                            >
+
+                                <svg
+                                    width="20"
+                                    height="20"
+                                    viewBox="0 0 20 20"
+                                >
+
+                                    <circle 
+                                        cx="10"
+                                        cy="10"
+                                        r="8"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        opacity="0.2"
+                                    />
+
+                                    <circle 
+                                        cx="10"
+                                        cy="10"
+                                        r="8"
+                                        fill="none"
+                                        stroke="currentColor"
+                                        stroke-width="2"
+                                        stroke-dasharray="50.27"
+                                        stroke-dashoffset="50.27"
+                                        stroke-linecap="round"
+                                        transform="rotate(-90 10 10)"
+                                        class="ring-fill"
+                                    />
+
+                                </svg>
+
+                            </span>
+
+                        </button>
+
+                    ))
+                }
+
+            </div>
+
+        </div>
+
+    )
+}
+
+
+
+        <div class="grid">
+
+            {
+                Array.from(
+                    { length: album.total_stickers },
+                    (_, index) => {
+
+                        const stickerNumber = index + 1;
+                        const specialStickerNumbers = [191, 192, 193, 194, 195, 196];
+
+                        if (
+                            Number(album.wp_album_id) === 9 &&
+                            specialStickerNumbers.includes(stickerNumber)
+                        ) {
+
+                            return null;
+
+                        }
+
+
+                        let stickerData = null;
+
+if (Number(album.wp_album_id) === 11) {
+
+    stickerData =
+        getStickerData(stickerNumber);
+
+}
+
+                        const ownedCount = parseInt(
+                            stickers[String(stickerNumber)] || 0
+                        );
+
+                        return (
+
+                            <div
+                                class={`sticker ${
+                                    ownedCount === 0
+                                        ? 'missing'
+                                        : ownedCount === 1
+                                        ? 'owned'
+                                        : 'duplicate'
+                                }`}
+                                data-number={stickerNumber}
+                                data-count={ownedCount}
+                                data-group={
+                                    stickerData?.groupCode || 'DEFAULT'
+                                }
+                                data-type={
+                                    ownedCount === 0
+                                        ? 'missing'
+                                        : ownedCount === 1
+                                        ? 'owned'
+                                        : 'duplicates'
+                                }
+                            >
+
+                            
+
+                                <span class="number">
+
+    {
+        stickerData?.label ||
+        stickerNumber
+    }
+
+</span>
+
+                                <span class="duplicate-badge">
+
+                                    {
+                                        ownedCount > 1
+                                            ? `x${ownedCount - 1}`
+                                            : ''
+                                    }
+
+                                </span>
+
+                            </div>
+
+                        );
+
+                    }
+                )
+            }
+
+        </div>
+
+{
+    Number(album.wp_album_id) === 9 && (
+
+        <div class="special-stickers-wrapper">
+
+            <h3>
+                Special Stickers
+            </h3>
+
+            <div class="special-stickers grid">
+
+                {
+                    ['A', 'B', 'C', 'D', 'E', 'F']
+                        .map((label, index) => {
+
+                            const stickerNumber =
+                                191 + index;
+
+                            const ownedCount = parseInt(
+                                stickers[
+                                    String(stickerNumber)
+                                ] || 0
+                            );
+
+                            return (
+
+                                <div
+                                    class={`sticker special-sticker ${
+                                        ownedCount === 0
+                                            ? 'missing'
+                                            : ownedCount === 1
+                                            ? 'owned'
+                                            : 'duplicate'
+                                    }`}
+                                    data-number={stickerNumber}
+                                    data-count={ownedCount}
+                                    data-type={
+                                        ownedCount === 0
+                                            ? 'missing'
+                                            : ownedCount === 1
+                                            ? 'owned'
+                                            : 'duplicates'
+                                    }
+                                >
+
+                                    <span class="number">
+                                        {label}
+                                    </span>
+
+                                    <span class="duplicate-badge">
+
+                                        {
+                                            ownedCount > 1
+                                                ? `x${ownedCount - 1}`
+                                                : ''
+                                        }
+
+                                    </span>
+
+                                </div>
+
+                            );
+
+                        })
+                }
+
+            </div>
+
+        </div>
+
+    )
+}
+
+<div class="faq-section">
+
+    <h2>
+        FAQ
+    </h2>
+
+    <!-- HOW LINKS WORK -->
+
+    <details class="faq-accordion">
+
+        <summary>
+
+            <div class="accordion-title">
+
+                <div>
+
+                    <strong>
+                        How album links work?
+                    </strong>
+
+                    <small>
+                        Private vs public album links
+                    </small>
+
+                </div>
+
+                <span class="accordion-icon">
+                    +
+                </span>
+
+            </div>
+
+        </summary>
+
+        <div class="accordion-content">
+
+            <h4>
+                Private Album Link
+            </h4>
+
+            <p>
+                Your private album link lets you edit and manage your collection.
+                There is no login system, so this link is the only way to access your album later.
+            </p>
+
+            <p>
+                Save it, bookmark it, or keep it somewhere safe.
+                Do not share it publicly.
+            </p>
+
+            <h4>
+                Public Share Link
+            </h4>
+
+            <p>
+                The public share link shows your missing and duplicate stickers.
+                Share it with friends so they can compare collections and find trades with you.
+            </p>
+
+        </div>
+
+    </details>
+
+
+
+    <!-- HOW COMPARE WORKS -->
+
+    <details class="faq-accordion">
+
+        <summary>
+
+            <div class="accordion-title">
+
+                <div>
+
+                    <strong>
+                        How compare works?
+                    </strong>
+
+                    <small>
+                        Compare albums using Album IDs
+                    </small>
+
+                </div>
+
+                <span class="accordion-icon">
+                    +
+                </span>
+
+            </div>
+
+        </summary>
+
+        <div class="accordion-content">
+
+            <p>
+                Every album has a unique Album ID.
+            </p>
+
+            <p>
+                Example:
+                <strong>
+                    {album.compare_slug}
+                </strong>
+            </p>
+
+            <p>
+                Ask a friend for their Album ID and use the Compare feature to instantly find:
+            </p>
+
+            <ul>
+
+                <li>
+                    matching duplicates
+                </li>
+
+                <li>
+                    missing stickers
+                </li>
+
+                <li>
+                    possible trades
+                </li>
+
+            </ul>
+
+        </div>
+
+    </details>
+
+
+
+    <!-- HOW TRACKING WORKS -->
+
+    <details class="faq-accordion">
+
+        <summary>
+
+            <div class="accordion-title">
+
+                <div>
+
+                    <strong>
+                        How sticker tracking works?
+                    </strong>
+
+                    <small>
+                        Quickly manage your collection
+                    </small>
+
+                </div>
+
+                <span class="accordion-icon">
+                    +
+                </span>
+
+            </div>
+
+        </summary>
+
+        <div class="accordion-content">
+
+            <p>
+                Tap or click a sticker once to mark it as owned.
+            </p>
+
+            <p>
+                Tap again to add duplicates.
+            </p>
+
+            <p>
+                Hold tap on mobile or right click on desktop to open advanced controls.
+            </p>
+
+            <p>
+                Advanced controls let you:
+            </p>
+
+            <ul>
+
+                <li>
+                    remove duplicates
+                </li>
+
+                <li>
+                    mark stickers as missing
+                </li>
+
+                <li>
+                    manually adjust sticker count
+                </li>
+
+            </ul>
+
+        </div>
+
+    </details>
+
+</div>        
+
+    <div id="sticker-popup">
+
+            <div class="popup-inner">
+            <button id="popup-close">
+                ×
+            </button>
+
+                <div id="popup-number">
+                    1
+                </div>
+
+                <div class="popup-controls">
+
+                    <button id="popup-minus">
+                        -
+                    </button>
+
+                    <span id="popup-count">
+                        0
+                    </span>
+
+                    <button id="popup-plus">
+                        +
+                    </button>
+
+                </div>
+
+                <button id="popup-reset">
+                    Mark Missing
+                </button>
+
+            </div>
+
+        </div>
+
+
+
+
+        <!-- QR SCANNER POPUP -->
+        <div id="qr-scanner-popup">
+            <div class="popup-inner">
+                <button class="popup-close" data-close="qr-scanner-popup">×</button>
+                <h3>Scan Friend's QR Code</h3>
+                <p>Point the camera at your friend's album QR code</p>
+                <div class="qr-scanner-wrapper">
+                    <video id="qr-video" playsinline></video>
+                    <canvas id="qr-canvas" style="display:none;"></canvas>
+                    <div class="qr-scanner-overlay">
+                        <div class="qr-scanner-frame"></div>
+                    </div>
+                </div>
+                <p id="qr-scanner-status">Starting camera...</p>
+            </div>
+        </div>
+
+        <div id="qr-fullscreen">
+            <div id="qr-fullscreen-inner">
+                <canvas id="album-qr-large"></canvas>
+                <p>{album.compare_slug}</p>
+                <small>Tap anywhere to close</small>
+            </div>
+        </div>
+
+    </main>
+<div id="toast"></div>
+<Footer />
+</body>
+
+</html>
+
+<script define:vars={{
+    slug,
+    API_URL,
+    compareSlug: album.compare_slug,
+    totalStickers: album.total_stickers,
+    defaultOwned: album.default_owned,
+    albumSlug: album.slug,
+    albumName: album.album_name,
+    wpAlbumId: album.wp_album_id,
+    stickerLabelMap  
+}}>
+
+    let activeSticker = null;
+
+
+    const publicShareUrl =
+        `${window.location.origin}/share/${compareSlug}`;
+
+    const privateAlbumUrl =
+        window.location.href;
+
+    /**
+     * STICKER INTERACTION
+     */
+    document.querySelectorAll('.sticker')
+        .forEach(sticker => {
+
+            /**
+             * LEFT CLICK
+             */
+sticker.addEventListener('click', async () => {
+
+    let count = parseInt(
+        sticker.dataset.count || 0
+    );
+
+    /**
+     * MARK MISSING MODE
+     */
+    if (markingMissingMode) {
+
+        count = count === 0 ? 1 : 0;
+
+    }
+
+    /**
+     * NORMAL MODE
+     */
+    else {
+
+        count++;
+
+    }
+
+    await updateSticker(
+        sticker,
+        count
+    );
+
+});
+
+
+
+
+            /**
+            * RIGHT CLICK
+            */
+            sticker.addEventListener('contextmenu', (e) => {
+
+                e.preventDefault();
+
+                openStickerPopup(sticker);
+
+            });
+
+
+            let pressTimer;
+
+            sticker.addEventListener('touchstart', () => {
+
+                pressTimer = setTimeout(() => {
+
+                    openStickerPopup(sticker);
+
+                }, 1000);
+
+            });
+
+            sticker.addEventListener('touchend', () => {
+
+                clearTimeout(pressTimer);
+
+            });
+
+        });
+
+
+    /**
+     * POPUP
+     */
+    function openStickerPopup(sticker)
+    {
+
+        activeSticker = sticker;
+
+        const count = parseInt(
+            sticker.dataset.count || 0
+        );
+
+        document.getElementById('popup-number')
+            .innerHTML =
+                `${sticker.dataset.number}`;
+
+        document.getElementById('popup-count')
+            .innerHTML = count;
+
+        document.getElementById('sticker-popup')
+            .style.display = 'flex';
+
+    }
+
+    document.getElementById('popup-plus')
+    .addEventListener('click', async () => {
+
+        let count = parseInt(
+            activeSticker.dataset.count || 0
+        );
+
+        count++;
+
+        document.getElementById('popup-count')
+            .innerHTML = count;
+
+        await updateSticker(
+            activeSticker,
+            count
+        );
+
+    });
+
+document.getElementById('popup-minus')
+    .addEventListener('click', async () => {
+
+        let count = parseInt(
+            activeSticker.dataset.count || 0
+        );
+
+        count--;
+
+        if (count < 0) {
+            count = 0;
+        }
+
+        document.getElementById('popup-count')
+            .innerHTML = count;
+
+        await updateSticker(
+            activeSticker,
+            count
+        );
+
+    });
+
+    document.getElementById('popup-reset')
+    .addEventListener('click', async () => {
+
+        document.getElementById('popup-count')
+            .innerHTML = 0;
+
+        await updateSticker(
+            activeSticker,
+            0
+        );
+
+    });
+
+    document.getElementById('sticker-popup')
+    .addEventListener('click', (e) => {
+
+        if (e.target.id === 'sticker-popup') {
+
+            e.currentTarget.style.display = 'none';
+
+        }
+
+    });
+
+    document.getElementById('popup-close')
+    .addEventListener('click', () => {
+
+        document.getElementById('sticker-popup')
+            .style.display = 'none';
+
+    });
+
+
+    /**
+     * UPDATE STICKER
+     */
+    async function updateSticker(sticker, count)
+    {
+
+        count = parseInt(count || 0);
+
+        const stickerNumber = sticker.dataset.number;
+
+        /**
+         * Optimistic UI
+         */
+        sticker.dataset.count = count;
+
+        renderSticker(
+            sticker,
+            count
+        );
+
+        updateStats();
+        updateGroupRings();
+
+        /**
+         * Save to DB
+         */
+        try {
+
+            await fetch(
+                `${API_URL}/update-sticker`,
+                {
+
+                    method: 'POST',
+
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+
+                    body: JSON.stringify({
+
+                        slug: slug,
+
+                        sticker_number: stickerNumber,
+
+                        owned_count: count
+
+                    })
+
+                }
+            );
+
+        } catch (error) {
+
+            console.error(error);
+
+        }
+
+    }
+
+
+
+
+    /**
+     * RENDER STICKER
+     */
+    function renderSticker(sticker, count)
+    {
+
+        count = parseInt(count || 0);
+
+        sticker.classList.remove(
+            'missing',
+            'owned',
+            'duplicate'
+        );
+
+        const badge = sticker.querySelector(
+            '.duplicate-badge'
+        );
+
+        /**
+         * Missing
+         */
+        if (count === 0) {
+
+            sticker.classList.add('missing');
+
+            badge.innerHTML = '';
+
+        }
+
+        /**
+         * Owned
+         */
+        else if (count === 1) {
+
+            sticker.classList.add('owned');
+
+            badge.innerHTML = '';
+
+        }
+
+        /**
+         * Duplicates
+         */
+        else {
+
+            sticker.classList.add('duplicate');
+
+            badge.innerHTML = `x${count - 1}`;
+
+        }
+
+    }
+
+
+
+
+    /**
+     * UPDATE STATS
+     */
+    function updateStats()
+    {
+
+        const stickers = document.querySelectorAll('.sticker');
+
+        let owned = 0;
+
+        let duplicates = 0;
+
+        let missing = 0;
+
+        stickers.forEach(sticker => {
+
+            const count = parseInt(
+                sticker.dataset.count || 0
+            );
+
+            /**
+             * Missing
+             */
+            if (count === 0) {
+
+                missing++;
+
+            }
+
+            /**
+             * Owned
+             */
+            if (count >= 1) {
+
+                owned++;
+
+            }
+
+            /**
+             * Duplicates
+             */
+            if (count > 1) {
+
+                duplicates += (count - 1);
+
+            }
+
+        });
+
+       document.getElementById('all-count')
+        .innerHTML = totalStickers;
+
+        document.getElementById('owned-count')
+            .innerHTML = owned;
+
+        document.getElementById('duplicate-count')
+            .innerHTML = duplicates;
+
+        document.getElementById('missing-count')
+            .innerHTML = missing;
+
+
+            /**
+            * UPDATE PROGRESS BAR
+            */
+            const progressPercent = Math.round(
+                (owned / totalStickers) * 100
+            );
+
+            document.getElementById('progress-percent')
+                .innerHTML =
+                    `${progressPercent}<span>%</span>`;
+
+            document.getElementById('progress-count')
+                .innerHTML =
+                    `${owned} / ${totalStickers}`;
+
+            document.getElementById('progress-fill')
+                .style.width =
+                    `${progressPercent}%`;
+
+            }
+
+
+
+
+
+    updateStats();
+
+
+
+
+/**
+* Fitler sticers
+*/
+document.querySelectorAll('.stats-card')
+    .forEach(card => {
+
+        card.addEventListener('click', () => {
+
+            const filter = card.dataset.filter;
+
+            /**
+             * Active state
+             */
+            document.querySelectorAll('.stats-card')
+                .forEach(item => {
+
+                    item.classList.remove('active');
+
+                });
+
+            card.classList.add('active');
+
+            /**
+             * Filter stickers
+             */
+            document.querySelectorAll('.sticker')
+                .forEach(sticker => {
+
+                    /**
+                     * ALL
+                     */
+                    if (filter === 'all') {
+
+                        sticker.style.display = 'flex';
+
+                        return;
+
+                    }
+
+                    /**
+                     * Match
+                     */
+                    if (
+                        sticker.dataset.type === filter
+                    ) {
+
+                        sticker.style.display = 'flex';
+
+                    } else {
+
+                        sticker.style.display = 'none';
+
+                    }
+
+                });
+
+        });
+
+    });
+
+
+/**
+* Sticky stats filter
+*/
+/*const stats = document.querySelector('.stats');
+
+function handleStickyStats() {
+
+    const rect = stats.getBoundingClientRect();
+
+
+    if (rect.bottom <= 0) {
+
+        stats.classList.add('sticky');
+
+    } else {
+
+        stats.classList.remove('sticky');
+
+    }
+
+}
+
+window.addEventListener('scroll', handleStickyStats);
+
+handleStickyStats();*/
+
+
+
+
+
+/**
+ * SHARE ID COPY
+ */
+document.getElementById('share_id')
+    .addEventListener('click', async () => {
+
+        await navigator.clipboard.writeText(
+            compareSlug
+        );
+
+        showToast('Album ID copied');
+
+    });
+
+
+
+
+
+/**
+ * OPEN SHARE POPUP
+ */
+document.getElementById('share-button')
+    .addEventListener('click', () => {
+
+        document.getElementById('share-popup')
+            .style.display = 'flex';
+
+    });
+
+
+
+
+
+/**
+ * OPEN COMPARE POPUP
+ */
+document.getElementById('compare-button')
+    .addEventListener('click', () => {
+
+        document.getElementById('compare-popup')
+            .style.display = 'flex';
+
+    });
+
+
+
+
+
+/**
+ * CLOSE POPUPS
+ */
+document.querySelectorAll('.popup-close')
+    .forEach(button => {
+
+        button.addEventListener('click', () => {
+
+            document.getElementById(
+                button.dataset.close
+            ).style.display = 'none';
+
+        });
+
+    });
+
+
+
+
+
+/**
+ * CLICK OUTSIDE CLOSE
+ */
+['share-popup', 'compare-popup']
+    .forEach(id => {
+
+        document.getElementById(id)
+            .addEventListener('click', (e) => {
+
+                if (e.target.id === id) {
+
+                    e.currentTarget.style.display = 'none';
+
+                }
+
+            });
+
+    });
+
+
+
+
+
+/**
+ * SHARE LINKS
+ */
+const albumUrl = publicShareUrl;
+
+document.getElementById('share-whatsapp')
+    .href =
+        `https://wa.me/?text=${encodeURIComponent(albumUrl)}`;
+
+document.getElementById('share-facebook')
+    .href =
+        `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(albumUrl)}`;
+
+document.getElementById('share-telegram')
+    .href =
+        `https://t.me/share/url?url=${encodeURIComponent(albumUrl)}`;
+
+
+
+
+
+/**
+ * COPY FULL LINK
+ */
+document.getElementById('share-copy')
+    .addEventListener('click', async () => {
+
+        await navigator.clipboard.writeText(
+            albumUrl
+        );
+
+        alert('Album link copied');
+
+    });
+
+
+
+
+
+/**
+ * NATIVE SHARE
+ */
+document.getElementById('share-native')
+    .addEventListener('click', async () => {
+
+        if (navigator.share) {
+
+            try {
+
+                await navigator.share({
+
+                    title: album?.album_name || 'Sticker Album',
+
+                    url: albumUrl
+
+                });
+
+            } catch (error) {}
+
+        } else {
+
+            alert('Native sharing not supported');
+
+        }
+
+    });
+
+
+
+
+
+/**
+ * START COMPARE
+ */
+document.getElementById('start-compare')
+    .addEventListener('click', () => {
+
+        const compareId = document
+            .getElementById('compare-input')
+            .value
+            .trim()
+            .toUpperCase();
+
+        if (!compareId) {
+
+            alert('Enter album ID');
+
+            return;
+
+        }
+
+        /**
+         * Redirect
+         */
+        window.location.href =
+            `/compare/${compareSlug}/${compareId}`;
+
+    });
+
+
+/**
+ * PRIVATE ALBUM SAVE
+ */
+
+if (document.getElementById('save-copy')) {
+
+    document
+        .getElementById('save-copy')
+        .addEventListener('click', async () => {
+
+            await navigator.clipboard.writeText(
+                privateAlbumUrl
+            );
+
+            showToast(
+                'Private album link copied'
+            );
+
+        });
+
+}
+
+if (document.getElementById('save-copy-inline')) {
+
+    document
+        .getElementById('save-copy-inline')
+        .addEventListener('click', async () => {
+
+            await navigator.clipboard.writeText(
+                privateAlbumUrl
+            );
+
+            showToast(
+                'Private album link copied'
+            );
+
+        });
+
+}
+
+if (document.getElementById('save-native')) {
+
+    document
+        .getElementById('save-native')
+        .addEventListener('click', async () => {
+
+            if (navigator.share) {
+
+                await navigator.share({
+
+                    title: 'My Sticker Album',
+
+                    text: 'Save my private album link',
+
+                    url: privateAlbumUrl
+
+                });
+
+            } else {
+
+                window.prompt(
+                    'Copy your private album link:',
+                    privateAlbumUrl
+                );
+
+            }
+
+        });
+
+}
+document
+    .getElementById('save-native-inline')
+    ?.addEventListener('click', async () => {
+
+        if (navigator.share) {
+
+            await navigator.share({
+                title: 'My Sticker Album',
+                url: privateAlbumUrl
+            });
+
+        } else {
+
+            window.prompt(
+                'Copy your private album link:',
+                privateAlbumUrl
+            );
+
+        }
+
+    });
+
+/* TOAST */
+function showToast(message)
+{
+
+    const toast =
+        document.getElementById('toast');
+
+    toast.innerHTML = message;
+
+    toast.classList.add('active');
+
+    clearTimeout(
+        window.toastTimeout
+    );
+
+    window.toastTimeout =
+        setTimeout(() => {
+
+            toast.classList.remove('active');
+
+        }, 2200);
+
+}
+
+
+
+
+
+/*
+* ALREADY HAVE STICEKRS AND MARKING MISSING
+*/
+
+
+
+
+
+
+document.getElementById('settings-button')
+    .addEventListener('click', () => {
+
+        document.getElementById(
+            'settings-popup'
+        ).style.display = 'flex';
+
+    });
+
+const mostlyOwnedToggle =
+    document.getElementById('enable-mostly-owned');
+
+const mostlyOwnedText =
+    document.getElementById('mostly-owned-text');
+
+mostlyOwnedToggle.addEventListener('change', async function () {
+
+    const enabled = this.checked ? 1 : 0;
+
+    const confirmed = confirm(
+        enabled
+            ? 'This will reset your album and mark all stickers as owned. Continue?'
+            : 'This will completely reset your album progress. Continue?'
+    );
+
+    if (!confirmed) {
+        this.checked = !enabled;
+        return;
+    }
+
+    mostlyOwnedText.innerHTML = enabled
+        ? 'Mostly owned mode is enabled. If you disable it, your album progress will be fully reset.'
+        : 'Enable this if you already own most stickers. This will reset your album and mark all stickers as owned.';
+
+    await fetch(`${API_URL}/enable-mostly-owned-mode`, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+            slug: slug,
+            enable: enabled
+        })
+    });
+
+    location.reload();
+
+});
+
+
+let markingMissingMode = false;
+
+document.getElementById(
+    'mark-missing-mode'
+)?.addEventListener(
+    'change',
+    function () {
+
+        markingMissingMode = this.checked;
+
+    }
+);
+
+
+
+
+
+const STORAGE_KEY = 'albumswin_my_albums';
+
+function saveAlbumToLocalStorage(albumData) {
+    const existing = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+    const existingIndex = existing.findIndex(
+        item => item.slug === albumData.slug
+    );
+
+    if (existingIndex !== -1) {
+        // Upsert — ažuriraj postojeći zapis
+        existing[existingIndex] = {
+            ...existing[existingIndex],
+            ...albumData
+        };
+    } else {
+        existing.push(albumData);
+    }
+
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(existing));
+}
+
+saveAlbumToLocalStorage({
+    slug: albumSlug,
+    album_name: albumName,
+    compare_slug: compareSlug
+});
+
+
+
+
+
+
+
+
+/**
+ * GROUP FILTER
+ */
+let activeGroupFilter =
+    Number(wpAlbumId) === 11
+        ? 'FWC'
+        : 'all';
+let activeTypeFilter = 'all';
+
+function getGroupStats() {
+    const stats = {};
+
+    document.querySelectorAll('.sticker').forEach(sticker => {
+        const group = sticker.dataset.group;
+        const count = parseInt(sticker.dataset.count || 0);
+
+        if (!stats[group]) {
+            stats[group] = { total: 0, owned: 0 };
+        }
+
+        stats[group].total++;
+
+        if (count >= 1) {
+            stats[group].owned++;
+        }
+    });
+
+    return stats;
+}
+
+function updateGroupRings() {
+    const stats = getGroupStats();
+    const circumference = 50.27; // 2 * PI * 8
+
+    document.querySelectorAll('[data-group-ring]').forEach(ring => {
+        const groupCode = ring.dataset.groupRing;
+        const groupStat = stats[groupCode];
+
+        if (!groupStat || groupStat.total === 0) return;
+
+        const percent = groupStat.owned / groupStat.total;
+        const offset = circumference - (percent * circumference);
+
+        const fill = ring.querySelector('.ring-fill');
+        if (fill) {
+            fill.style.strokeDashoffset = offset;
+        }
+    });
+}
+
+function applyFilters() {
+    document.querySelectorAll('.sticker').forEach(sticker => {
+        const matchesGroup =
+            activeGroupFilter === 'all' ||
+            sticker.dataset.group === activeGroupFilter;
+
+        const matchesType =
+            activeTypeFilter === 'all' ||
+            sticker.dataset.type === activeTypeFilter;
+
+        sticker.style.display =
+            matchesGroup && matchesType ? 'flex' : 'none';
+    });
+}
+
+// Pokreni filter odmah na FWC
+applyFilters();
+updateGroupRings();
+
+// Stats card filter
+document.querySelectorAll('.stats-card').forEach(card => {
+    card.addEventListener('click', () => {
+        activeTypeFilter = card.dataset.filter;
+
+        document.querySelectorAll('.stats-card').forEach(c =>
+            c.classList.remove('active')
+        );
+        card.classList.add('active');
+
+        applyFilters();
+    });
+});
+
+// Group btn filter
+document.querySelectorAll('.group-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        activeGroupFilter = btn.dataset.group;
+
+        document.querySelectorAll('.group-btn').forEach(b =>
+            b.classList.remove('active')
+        );
+        btn.classList.add('active');
+
+        applyFilters();
+    });
+});
+
+// Ažuriraj ringove kad se sticker promeni
+const originalUpdateSticker = updateSticker;
+
+ /*
+let activeGroupFilter = 'all';
+let activeTypeFilter = 'all';
+
+// Override existing stats filter da pamti tip
+document.querySelectorAll('.stats-card').forEach(card => {
+    card.addEventListener('click', () => {
+        activeTypeFilter = card.dataset.filter;
+        applyFilters();
+    });
+});
+
+document.querySelectorAll('.group-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+        activeGroupFilter = btn.dataset.group;
+
+        document.querySelectorAll('.group-btn').forEach(b => 
+            b.classList.remove('active')
+        );
+        btn.classList.add('active');
+
+        applyFilters();
+    });
+});
+
+function applyFilters() {
+    document.querySelectorAll('.sticker').forEach(sticker => {
+        const matchesGroup =
+            activeGroupFilter === 'all' ||
+            sticker.dataset.group === activeGroupFilter;
+
+        const matchesType =
+            activeTypeFilter === 'all' ||
+            sticker.dataset.type === activeTypeFilter;
+
+        sticker.style.display =
+            matchesGroup && matchesType ? 'flex' : 'none';
+    });
+}
+*/
+
+
+
+
+
+
+window.addEventListener('load', () => {
+
+    const qrCanvas =
+        document.getElementById('album-qr');
+
+    if (
+        !qrCanvas ||
+        typeof QRCode === 'undefined'
+    ) {
+
+        console.log('QRCode library missing');
+
+        return;
+
+    }
+
+    const qrUrl =
+        `${window.location.origin}/share/${compareSlug}`;
+
+    QRCode.toCanvas(
+        qrCanvas,
+        qrUrl,
+        {
+            width: 140,
+            margin: 1
+        },
+        function (error) {
+
+            if (error) {
+
+                console.error(error);
+
+            }
+
+        }
+    );
+
+});
+
+
+
+
+
+
+
+
+
+/**
+ * QR SCANNER
+ */
+let qrScannerStream = null;
+let qrScannerAnimFrame = null;
+
+document.getElementById('compare-with-me')
+    ?.addEventListener('click', () => {
+        openQrScanner();
+    });
+
+function openQrScanner() {
+    document.getElementById('qr-scanner-popup').style.display = 'flex';
+    startQrScanner();
+}
+
+function closeQrScanner() {
+    stopQrScanner();
+    document.getElementById('qr-scanner-popup').style.display = 'none';
+    document.getElementById('qr-scanner-status').textContent = 'Starting camera...';
+}
+
+async function startQrScanner() {
+    const video = document.getElementById('qr-video');
+    const status = document.getElementById('qr-scanner-status');
+
+    // Učitaj jsQR dinamički ako već nije učitan
+    if (typeof jsQR === 'undefined') {
+        await new Promise((resolve, reject) => {
+            const script = document.createElement('script');
+            script.src = 'https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';
+            script.onload = resolve;
+            script.onerror = reject;
+            document.head.appendChild(script);
+        });
+    }
+
+    try {
+        qrScannerStream = await navigator.mediaDevices.getUserMedia({
+            video: {
+                facingMode: 'environment' // zadnja kamera na mobitelu
+            }
+        });
+
+        video.srcObject = qrScannerStream;
+        await video.play();
+
+        status.textContent = 'Point at a QR code...';
+
+        scanQrFrame();
+
+    } catch (err) {
+        status.textContent = 'Camera access denied or not available.';
+        console.error(err);
+    }
+}
+
+function stopQrScanner() {
+    if (qrScannerAnimFrame) {
+        cancelAnimationFrame(qrScannerAnimFrame);
+        qrScannerAnimFrame = null;
+    }
+
+    if (qrScannerStream) {
+        qrScannerStream.getTracks().forEach(track => track.stop());
+        qrScannerStream = null;
+    }
+}
+
+function scanQrFrame() {
+    const video = document.getElementById('qr-video');
+    const canvas = document.getElementById('qr-canvas');
+    const status = document.getElementById('qr-scanner-status');
+
+    if (video.readyState !== video.HAVE_ENOUGH_DATA) {
+        qrScannerAnimFrame = requestAnimationFrame(scanQrFrame);
+        return;
+    }
+
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+
+    const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const code = jsQR(imageData.data, imageData.width, imageData.height);
+
+if (code) {
+    const scannedUrl = code.data.trim();
+    
+    // Pokušaj da izvuče ID iz /share/XXXX linka
+    const matchFromUrl = scannedUrl.match(/\/share\/([A-Z0-9]{4})/i);
+    
+    // Ili ako je QR kod direktno sam ID (npr. "AV16")
+    const matchDirect = scannedUrl.match(/^([A-Z]{2}[0-9]{2})$/i);
+    
+    const scannedAlbumId = matchFromUrl
+        ? matchFromUrl[1].toUpperCase()
+        : matchDirect
+            ? matchDirect[1].toUpperCase()
+            : null;
+
+    if (scannedAlbumId) {
+        status.textContent = `Found: ${scannedAlbumId} — redirecting...`;
+        stopQrScanner();
+
+        setTimeout(() => {
+            closeQrScanner();
+            window.location.href = `/compare/${compareSlug}/${scannedAlbumId}`;
+        }, 600);
+
+    } else {
+        status.textContent = `Scanned: "${scannedUrl}" — not a valid album QR.`;
+        qrScannerAnimFrame = requestAnimationFrame(scanQrFrame);
+    }
+} else {
+        qrScannerAnimFrame = requestAnimationFrame(scanQrFrame);
+    }
+}
+
+// Zatvori scanner popup
+document.getElementById('qr-scanner-popup')
+    ?.addEventListener('click', (e) => {
+        if (e.target.id === 'qr-scanner-popup') {
+            closeQrScanner();
+        }
+    });
+
+// Dodaj qr-scanner-popup u popup-close listu
+// (već postoji .popup-close listener, ali treba stopQrScanner)
+document.querySelector('[data-close="qr-scanner-popup"]')
+    ?.addEventListener('click', () => {
+        closeQrScanner();
+    });
+
+
+
+
+
+
+
+
+    window.addEventListener('load', () => {
+
+    // Mali QR (postojeći)
+    const qrCanvas = document.getElementById('album-qr');
+    // Veliki QR (fullscreen)
+    const qrCanvasLarge = document.getElementById('album-qr-large');
+
+    if (!qrCanvas || typeof QRCode === 'undefined') {
+        console.log('QRCode library missing');
+        return;
+    }
+
+    const qrUrl = `${window.location.origin}/share/${compareSlug}`;
+
+    // Generiši mali
+    QRCode.toCanvas(qrCanvas, qrUrl, { width: 100, margin: 1 });
+
+    // Generiši veliki
+    QRCode.toCanvas(qrCanvasLarge, qrUrl, { width: 280, margin: 2 });
+
+    // Klik na mali → otvori fullscreen
+    document.querySelector('.album-qr')
+        .addEventListener('click', () => {
+            document.getElementById('qr-fullscreen')
+                .classList.add('active');
+        });
+
+    // Klik bilo gde → zatvori
+    document.getElementById('qr-fullscreen')
+        .addEventListener('click', () => {
+            document.getElementById('qr-fullscreen')
+                .classList.remove('active');
+        });
+
+});
+
+
+
+
+
+/**
+ * PENDING TRADES
+ */
+async function checkPendingTrades() {
+    try {
+        const res = await fetch(`${API_URL}/trade/pending/${compareSlug}`);
+        const data = await res.json();
+
+        if (!data.success || !data.trades.length) return;
+
+        const btn = document.getElementById('trades-btn');
+        const badge = document.getElementById('trades-badge');
+
+        btn.style.display = 'flex';
+        badge.textContent = data.trades.length;
+
+        // Sačuvaj trades za prikaz u popupu
+        window._pendingTrades = data.trades;
+
+    } catch (err) {
+        console.error('Trade check failed:', err);
+    }
+}
+
+// Otvori popup
+document.getElementById('trades-btn')
+    ?.addEventListener('click', () => {
+        renderTradesPopup();
+        document.getElementById('trades-popup').style.display = 'flex';
+    });
+
+function renderTradesPopup() {
+    const trades = window._pendingTrades || [];
+    const container = document.getElementById('trades-list');
+
+    if (!trades.length) {
+        container.innerHTML = '<p>No pending trade requests.</p>';
+        return;
+    }
+
+    container.innerHTML = trades.map(trade => `
+        <div class="trade-request-item" data-trade-id="${trade.trade_id}">
+
+            <div class="trade-request-from">
+                From album <strong>${trade.from_slug}</strong>
+            </div>
+
+            <div class="trade-request-pairs">
+                ${trade.pairs.map(pair => `
+                    <div class="trade-request-pair">
+                        <span>They give</span>
+                        <strong>${pair.give}</strong>
+                        <span class="separator">↔</span>
+                        <span>You give</span>
+                        <strong>${pair.receive}</strong>
+                    </div>
+                `).join('')}
+            </div>
+
+            <div class="trade-request-actions">
+                <button class="btn-accept" data-trade-id="${trade.trade_id}">
+                    ✓ Accept
+                </button>
+                <button class="btn-reject" data-trade-id="${trade.trade_id}">
+                    ✕ Reject
+                </button>
+            </div>
+
+        </div>
+    `).join('');
+
+    // Accept listeners
+    container.querySelectorAll('.btn-accept').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            await respondToTrade(btn.dataset.tradeId, 'accept');
+        });
+    });
+
+    // Reject listeners
+    container.querySelectorAll('.btn-reject').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            await respondToTrade(btn.dataset.tradeId, 'reject');
+        });
+    });
+}
+
+async function respondToTrade(tradeId, action) {
+
+    const endpoint = action === 'accept'
+        ? `${API_URL}/trade/accept`
+        : `${API_URL}/trade/reject`;
+
+    // Nađi item u DOM-u
+    const item = document.querySelector(
+        `.trade-request-item[data-trade-id="${tradeId}"]`
+    );
+
+    if (item) {
+        item.style.opacity = '0.5';
+        item.style.pointerEvents = 'none';
+    }
+
+    try {
+        const res = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                trade_id:   tradeId,
+                album_slug: slug  // privatni slug je već dostupan iz define:vars
+            })
+        });
+
+        const data = await res.json();
+
+        if (data.success) {
+
+            // Ukloni iz liste
+            item?.remove();
+
+            // Ažuriraj pending trades
+            window._pendingTrades = (window._pendingTrades || [])
+                .filter(t => t.trade_id !== tradeId);
+
+            // Ažuriraj badge
+            const remaining = window._pendingTrades.length;
+            document.getElementById('trades-badge').textContent = remaining;
+
+            if (remaining === 0) {
+                document.getElementById('trades-btn').style.display = 'none';
+                document.getElementById('trades-popup').style.display = 'none';
+            }
+
+            if (action === 'accept') {
+                showToast('Trade accepted! Reloading...');
+                setTimeout(() => location.reload(), 1200);
+            } else {
+                showToast('Trade rejected.');
+            }
+
+        } else {
+            item.style.opacity = '1';
+            item.style.pointerEvents = 'auto';
+            showToast('Something went wrong. Try again.');
+        }
+
+    } catch (err) {
+        console.error(err);
+        if (item) {
+            item.style.opacity = '1';
+            item.style.pointerEvents = 'auto';
+        }
+        showToast('Network error. Try again.');
+    }
+}
+
+// Dodaj trades-popup u click-outside close
+document.getElementById('trades-popup')
+    ?.addEventListener('click', (e) => {
+        if (e.target.id === 'trades-popup') {
+            e.currentTarget.style.display = 'none';
+        }
+    });
+
+// Pokreni check kad se stranica učita
+checkPendingTrades();
+
+
+
+
+
+
+
+
+
+
+
+function formatStickerLabel(number) {
+    return stickerLabelMap[number] || number;
+}
+
+function renderTradesPopup() {
+    const trades = window._pendingTrades || [];
+    const container = document.getElementById('trades-list');
+
+    if (!trades.length) {
+        container.innerHTML = '<p>No pending trade requests.</p>';
+        return;
+    }
+
+    container.innerHTML = trades.map(trade => `
+        <div class="trade-request-item" data-trade-id="${trade.trade_id}">
+
+            <div class="trade-request-from">
+                From album <strong>${trade.from_slug}</strong>
+            </div>
+
+            <div class="trade-request-pairs">
+                ${trade.pairs.map(pair => `
+                    <div class="trade-request-pair">
+                        <span>They give</span>
+                        <strong>${formatStickerLabel(pair.give)}</strong>
+                        <span class="separator">↔</span>
+                        <span>You give</span>
+                        <strong>${formatStickerLabel(pair.receive)}</strong>
+                    </div>
+                `).join('')}
+            </div>
+
+            <div class="trade-request-actions">
+                <button class="btn-accept" data-trade-id="${trade.trade_id}">
+                    ✓ Accept
+                </button>
+                <button class="btn-reject" data-trade-id="${trade.trade_id}">
+                    ✕ Reject
+                </button>
+            </div>
+
+        </div>
+    `).join('');
+
+    container.querySelectorAll('.btn-accept').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            await respondToTrade(btn.dataset.tradeId, 'accept');
+        });
+    });
+
+    container.querySelectorAll('.btn-reject').forEach(btn => {
+        btn.addEventListener('click', async () => {
+            await respondToTrade(btn.dataset.tradeId, 'reject');
+        });
+    });
+}
+</script>
+

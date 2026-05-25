@@ -7,8 +7,10 @@ import Header from '../../components/Header.astro';
 
 import Footer from '../../components/Footer.astro';
 
+const API_URL = import.meta.env.PUBLIC_API_URL;
+
 const res = await fetch(
-  `http://stickers-api.local/wp-json/stickers/v1/compare/${slug}`
+  `${API_URL}/compare/${slug}`
 );
 
 const data = await res.json();
@@ -25,29 +27,32 @@ if (!data.success) {
     noindex={true}
 />
 
-<main class="container">
+<main class="container share-wrapper">
 <h1>
-    {data.album_name}
+    {album.album_name}
 </h1>
 
 <div
-        id="share_id"
-        class="share-id"
-    >
+                    id="share_id"
+                    class="share-id"
+                >
+                    <div>
+                        <span>
+                            My album ID
+                        </span>
 
-        <span>
-            Album ID
-        </span>
+                        <strong>
+                            {album.compare_slug}
+                        </strong>
 
-        <strong>
-            {album.compare_slug}
-        </strong>
+                        <small>
+                            Click to copy
+                        </small>
+                    </div>
 
-        <small>
-            Click to copy
-        </small>
+                    <p>Use this ID to compare with your albums  </p>
 
-    </div>
+                </div>
 
 <h2>
     Missing stickers
@@ -58,7 +63,7 @@ if (!data.success) {
         data.missing.map((number) => (
 
             <div class="missing sticker">
-                #{number}
+                {number}
             </div>
 
         ))
@@ -77,7 +82,7 @@ if (!data.success) {
 
             <div class="duplicate sticker">
 
-                #{item.sticker_number}
+                {item.sticker_number}
 
                 <strong>
                     x{item.count}
@@ -110,10 +115,3 @@ document.getElementById('share_id')
     });
 </script>
 <Footer />
-
-<style>
-#share_id {
-    display:inline-flex;
-    margin-bottom:24px;
-}
-</style>

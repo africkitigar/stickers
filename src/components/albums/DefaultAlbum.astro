@@ -1,0 +1,247 @@
+---
+import ProgressBar from '../ProgressBar.astro';
+
+interface Props {
+    album: any;
+    stickers: Record<string, any>;
+    slug: string;
+    API_URL: string;
+}
+
+const { album, stickers, slug, API_URL } = Astro.props;
+
+let ownedCount = 0;
+Object.values(stickers).forEach(count => {
+    if (parseInt(count as string) >= 1) ownedCount++;
+});
+---
+
+<main class="container">
+
+    <div class="topbar">
+        <div class="album-heading">
+            <h1>{album.album_name}</h1>
+            <ProgressBar ownedCount={ownedCount} totalStickers={album.total_stickers} />
+        </div>
+    </div>
+
+    <div class="stats">
+        <div class="stats-card active" data-filter="all">
+            <strong id="all-count">{album.total_stickers}</strong>
+            All
+        </div>
+        <div class="stats-card" data-filter="owned">
+            <strong id="owned-count">0</strong>
+            Owned
+        </div>
+        <div class="stats-card" data-filter="duplicates">
+            <strong id="duplicate-count">0</strong>
+            Duplicates
+        </div>
+        <div class="stats-card" data-filter="missing">
+            <strong id="missing-count">0</strong>
+            Missing
+        </div>
+    </div>
+
+    <div class="grid">
+        {
+            Array.from({ length: album.total_stickers }, (_, index) => {
+                const stickerNumber = index + 1;
+                const ownedCount = parseInt(stickers[String(stickerNumber)] || 0);
+
+                return (
+                    <div
+                        class={`sticker ${
+                            ownedCount === 0 ? 'missing' :
+                            ownedCount === 1 ? 'owned' : 'duplicate'
+                        }`}
+                        data-number={stickerNumber}
+                        data-count={ownedCount}
+                        data-group="default"
+                        data-type={
+                            ownedCount === 0 ? 'missing' :
+                            ownedCount === 1 ? 'owned' : 'duplicates'
+                        }
+                    >
+                        <span class="number">{stickerNumber}</span>
+                        <span class="duplicate-badge">
+                            {ownedCount > 1 ? `x${ownedCount - 1}` : ''}
+                        </span>
+                    </div>
+                );
+            })
+        }
+    </div>
+
+</main>
+
+<div id="toast"></div>
+
+<div id="sticker-popup">
+    <div class="popup-inner">
+        <button id="popup-close">×</button>
+        <div id="popup-number">1</div>
+        <div class="popup-controls">
+            <button id="popup-minus">-</button>
+            <span id="popup-count">0</span>
+            <button id="popup-plus">+</button>
+        </div>
+        <button id="popup-reset">Mark Missing</button>
+    </div>
+</div>
+<script define:vars={{ slug, API_URL, totalStickers: album.total_stickers }}>
+
+    let activeSticker = null;
+    let activeTypeFilter = 'all';
+
+    // Sticker interactions
+    document.querySelectorAll('.sticker').forEach(sticker => {
+
+        sticker.addEventListener('click', async () => {
+            let count = parseInt(sticker.dataset.count || 0);
+            count++;
+            await updateSticker(sticker, count);
+        });
+
+        sticker.addEventListener('contextmenu', (e) => {
+            e.preventDefault();
+            openStickerPopup(sticker);
+        });
+
+        let pressTimer;
+        sticker.addEventListener('touchstart', () => {
+            pressTimer = setTimeout(() => openStickerPopup(sticker), 500);
+        });
+        sticker.addEventListener('touchend', () => clearTimeout(pressTimer));
+
+    });
+
+    function openStickerPopup(sticker) {
+        activeSticker = sticker;
+        const count = parseInt(sticker.dataset.count || 0);
+        document.getElementById('popup-number').innerHTML = sticker.dataset.number;
+        document.getElementById('popup-count').innerHTML = count;
+        document.getElementById('sticker-popup').style.display = 'flex';
+    }
+
+    document.getElementById('popup-plus').addEventListener('click', async () => {
+        let count = parseInt(activeSticker.dataset.count || 0) + 1;
+        document.getElementById('popup-count').innerHTML = count;
+        await updateSticker(activeSticker, count);
+    });
+
+    document.getElementById('popup-minus').addEventListener('click', async () => {
+        let count = Math.max(0, parseInt(activeSticker.dataset.count || 0) - 1);
+        document.getElementById('popup-count').innerHTML = count;
+        await updateSticker(activeSticker, count);
+    });
+
+    document.getElementById('popup-reset').addEventListener('click', async () => {
+        document.getElementById('popup-count').innerHTML = 0;
+        await updateSticker(activeSticker, 0);
+    });
+
+    document.getElementById('sticker-popup').addEventListener('click', (e) => {
+        if (e.target.id === 'sticker-popup') e.currentTarget.style.display = 'none';
+    });
+
+    document.getElementById('popup-close').addEventListener('click', () => {
+        document.getElementById('sticker-popup').style.display = 'none';
+    });
+
+    async function updateSticker(sticker, count) {
+        count = parseInt(count || 0);
+        sticker.dataset.count = count;
+        renderSticker(sticker, count);
+        updateStats();
+
+        try {
+            await fetch(`${API_URL}/update-sticker`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    slug,
+                    sticker_number: sticker.dataset.number,
+                    owned_count: count
+                })
+            });
+        } catch (error) {
+            console.error(error);
+        }
+    }
+
+    function renderSticker(sticker, count) {
+        count = parseInt(count || 0);
+        sticker.classList.remove('missing', 'owned', 'duplicate');
+        const badge = sticker.querySelector('.duplicate-badge');
+
+        if (count === 0) {
+            sticker.classList.add('missing');
+            sticker.dataset.type = 'missing';
+            badge.innerHTML = '';
+        } else if (count === 1) {
+            sticker.classList.add('owned');
+            sticker.dataset.type = 'owned';
+            badge.innerHTML = '';
+        } else {
+            sticker.classList.add('duplicate');
+            sticker.dataset.type = 'duplicates';
+            badge.innerHTML = `x${count - 1}`;
+        }
+    }
+
+    function updateStats() {
+        const stickers = document.querySelectorAll('.sticker');
+        let owned = 0, duplicates = 0, missing = 0;
+
+        stickers.forEach(sticker => {
+            const count = parseInt(sticker.dataset.count || 0);
+            if (count === 0) missing++;
+            if (count >= 1) owned++;
+            if (count > 1) duplicates += (count - 1);
+        });
+
+        document.getElementById('all-count').innerHTML = totalStickers;
+        document.getElementById('owned-count').innerHTML = owned;
+        document.getElementById('duplicate-count').innerHTML = duplicates;
+        document.getElementById('missing-count').innerHTML = missing;
+
+        const progressPercent = Math.round((owned / totalStickers) * 100);
+        document.getElementById('progress-percent').innerHTML = `${progressPercent}<span>%</span>`;
+        document.getElementById('progress-count').innerHTML = `${owned} / ${totalStickers}`;
+        document.getElementById('progress-fill').style.width = `${progressPercent}%`;
+    }
+
+    // Stats filter
+    document.querySelectorAll('.stats-card').forEach(card => {
+        card.addEventListener('click', () => {
+            activeTypeFilter = card.dataset.filter;
+            document.querySelectorAll('.stats-card').forEach(c => c.classList.remove('active'));
+            card.classList.add('active');
+
+            document.querySelectorAll('.sticker').forEach(sticker => {
+                sticker.style.display =
+                    activeTypeFilter === 'all' || sticker.dataset.type === activeTypeFilter
+                        ? 'flex' : 'none';
+            });
+        });
+    });
+
+    updateStats();
+
+</script>
+
+<!-- Sticker popup — isti markup kao u PaniniWC2026 -->
+<div id="sticker-popup">
+    <div class="popup-inner">
+        <button id="popup-close">×</button>
+        <div id="popup-number">1</div>
+        <div class="popup-controls">
+            <button id="popup-minus">-</button>
+            <span id="popup-count">0</span>
+            <button id="popup-plus">+</button>
+        </div>
+        <button id="popup-reset">Mark Missing</button>
+    </div>
+</div>

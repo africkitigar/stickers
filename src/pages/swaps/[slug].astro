@@ -1,0 +1,389 @@
+---
+export const prerender = false;
+
+import '../../styles/global.css';
+import Header from '../../components/Header.astro';
+import Footer from '../../components/Footer.astro';
+import { getStickerLabelMap } from '../../data/albums/panini_wc_2026_sticker_mapping_ts';
+
+const { slug } = Astro.params;
+const API_URL = import.meta.env.PUBLIC_API_URL;
+
+// Dohvati album da dobijemo compare_slug i wp_album_id
+const albumRes = await fetch(`${API_URL}/album/${slug}`);
+const albumData = await albumRes.json();
+
+if (!albumData.success) {
+    throw new Error('Album not found');
+}
+
+const album = albumData.album;
+
+// Dohvati sve trades
+const tradesRes = await fetch(
+    `${API_URL}/trade/history/${album.compare_slug}`
+);
+const tradesData = await tradesRes.json();
+const trades = tradesData.trades || [];
+
+const isPanini = Number(album.wp_album_id) === 11;
+const stickerLabelMap = isPanini ? getStickerLabelMap() : {};
+
+function formatSticker(number) {
+    if (!isPanini) return number;
+    return stickerLabelMap[number] || number;
+}
+
+// Grupiši po statusu
+const pending  = trades.filter(t => t.status === 'pending');
+const accepted = trades.filter(t => t.status === 'accepted');
+const rejected = trades.filter(t => t.status === 'rejected');
+---
+
+<Header album={album} noindex={true} />
+
+<main class="container swaps-page">
+
+    <div class="swaps-header">
+        <a href={`/a/${slug}`} class="back-link">
+            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+            Back to album
+        </a>
+        <h1>My Swaps</h1>
+        <p class="swaps-subtitle">
+            All trade requests for album <strong>{album.compare_slug}</strong>
+        </p>
+    </div>
+
+    {trades.length === 0 && (
+        <div class="swaps-empty">
+            <p>No swap history yet.</p>
+            <a href={`/a/${slug}`}>Go back and compare with a friend</a>
+        </div>
+    )}
+
+    {pending.length > 0 && (
+        <section class="swaps-section">
+            <h2 class="swaps-section-title pending">
+                <span class="status-dot"></span>
+                Pending ({pending.length})
+            </h2>
+            <div class="swaps-table-wrap">
+                <table class="swaps-table">
+                    <thead>
+                        <tr>
+                            <th>Trade ID</th>
+                            <th>With</th>
+                            <th>Direction</th>
+                            <th>Pairs</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {pending.map(trade => (
+                            <tr>
+                                <td class="trade-id-cell">
+                                    <code>{trade.trade_id}</code>
+                                </td>
+                                <td>
+                                    <strong>
+                                        {trade.from_slug === album.compare_slug
+                                            ? trade.to_slug
+                                            : trade.from_slug}
+                                    </strong>
+                                </td>
+                                <td>
+                                    {trade.from_slug === album.compare_slug
+                                        ? <span class="direction sent">Sent</span>
+                                        : <span class="direction received">Received</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="pairs-cell">
+                                        {trade.pairs.map((pair) => (
+                                            <div class="pair-row">
+                                                <span class="give-label">Give</span>
+                                                <strong>{formatSticker(pair.give)}</strong>
+                                                <span class="sep">↔</span>
+                                                <span class="receive-label">Get</span>
+                                                <strong>{formatSticker(pair.receive)}</strong>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </td>
+                                <td class="date-cell">
+                                    {new Date(trade.created_at).toLocaleDateString()}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    )}
+
+    {accepted.length > 0 && (
+        <section class="swaps-section">
+            <h2 class="swaps-section-title accepted">
+                <span class="status-dot"></span>
+                Completed ({accepted.length})
+            </h2>
+            <div class="swaps-table-wrap">
+                <table class="swaps-table">
+                    <thead>
+                        <tr>
+                            <th>Trade ID</th>
+                            <th>With</th>
+                            <th>Direction</th>
+                            <th>Pairs</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {accepted.map(trade => (
+                            <tr>
+                                <td class="trade-id-cell">
+                                    <code>{trade.trade_id}</code>
+                                </td>
+                                <td>
+                                    <strong>
+                                        {trade.from_slug === album.compare_slug
+                                            ? trade.to_slug
+                                            : trade.from_slug}
+                                    </strong>
+                                </td>
+                                <td>
+                                    {trade.from_slug === album.compare_slug
+                                        ? <span class="direction sent">Sent</span>
+                                        : <span class="direction received">Received</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="pairs-cell">
+                                        {trade.pairs.map((pair) => (
+                                            <div class="pair-row">
+                                                <span class="give-label">Give</span>
+                                                <strong>{formatSticker(pair.give)}</strong>
+                                                <span class="sep">↔</span>
+                                                <span class="receive-label">Get</span>
+                                                <strong>{formatSticker(pair.receive)}</strong>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </td>
+                                <td class="date-cell">
+                                    {new Date(trade.updated_at || trade.created_at).toLocaleDateString()}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    )}
+
+    {rejected.length > 0 && (
+        <section class="swaps-section">
+            <h2 class="swaps-section-title rejected">
+                <span class="status-dot"></span>
+                Rejected ({rejected.length})
+            </h2>
+            <div class="swaps-table-wrap">
+                <table class="swaps-table">
+                    <thead>
+                        <tr>
+                            <th>Trade ID</th>
+                            <th>With</th>
+                            <th>Direction</th>
+                            <th>Pairs</th>
+                            <th>Date</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {rejected.map(trade => (
+                            <tr>
+                                <td class="trade-id-cell">
+                                    <code>{trade.trade_id}</code>
+                                </td>
+                                <td>
+                                    <strong>
+                                        {trade.from_slug === album.compare_slug
+                                            ? trade.to_slug
+                                            : trade.from_slug}
+                                    </strong>
+                                </td>
+                                <td>
+                                    {trade.from_slug === album.compare_slug
+                                        ? <span class="direction sent">Sent</span>
+                                        : <span class="direction received">Received</span>
+                                    }
+                                </td>
+                                <td>
+                                    <div class="pairs-cell">
+                                        {trade.pairs.map((pair) => (
+                                            <div class="pair-row">
+                                                <span class="give-label">Give</span>
+                                                <strong>{formatSticker(pair.give)}</strong>
+                                                <span class="sep">↔</span>
+                                                <span class="receive-label">Get</span>
+                                                <strong>{formatSticker(pair.receive)}</strong>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </td>
+                                <td class="date-cell">
+                                    {new Date(trade.updated_at || trade.created_at).toLocaleDateString()}
+                                </td>
+                            </tr>
+                        ))}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    )}
+
+</main>
+
+<Footer />
+
+
+
+<style>
+.swaps-page {
+    max-width: 900px;
+}
+
+.swaps-header {
+    margin-bottom: 2rem;
+}
+
+.back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    opacity: 0.6;
+    text-decoration: none;
+    font-size: 1.4rem;
+    margin-bottom: 0.75rem;
+    color: inherit;
+}
+
+.back-link:hover {
+    opacity: 1;
+}
+
+.swaps-subtitle {
+    opacity: 0.6;
+    margin-top: 0.25rem;
+}
+
+.swaps-empty {
+    text-align: center;
+    padding: 3rem;
+    opacity: 0.5;
+}
+
+.swaps-section {
+    margin-bottom: 2rem;
+}
+
+.swaps-section-title {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 1.6rem;
+    margin-bottom: 0.75rem;
+    font-size:2rem!important;
+    font-weight:500;
+}
+.pair-row strong {
+    white-space:nowrap;
+}
+
+.status-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+}
+
+.swaps-section-title.pending .status-dot  { background: #f59e0b; }
+.swaps-section-title.accepted .status-dot { background: #16a34a; }
+.swaps-section-title.rejected .status-dot { background: #e53e3e; }
+
+.swaps-table-wrap {
+    overflow-x: auto;
+    border-radius: 10px;
+    border: 1px solid var(--border, #eee);
+}
+
+.swaps-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size:1.4rem;
+}
+
+.swaps-table th {
+    text-align: left;
+    padding: 0.65rem 0.85rem;
+    background: var(--surface-color);
+    border-bottom: 1px solid var(--border, #eee);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.swaps-table td {
+    padding: 0.65rem 0.85rem;
+    border-bottom: 1px solid var(--border, #eee);
+    vertical-align: top;
+}
+
+.swaps-table tr:last-child td {
+    border-bottom: none;
+}
+
+.trade-id-cell code {
+    font-size: 1.4rem;
+    opacity: 0.6;
+}
+
+.direction {
+    display: inline-block;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size:1.4rem;
+    font-weight: 600;
+}
+
+.direction.sent     { background: #dbeafe; color: #1d4ed8; }
+.direction.received { background: #dcfce7; color: #15803d; }
+
+.pairs-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+}
+
+.pair-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-size: 1.4rem;
+}
+
+.give-label,
+.receive-label {
+    font-size: 1.4rem;
+    opacity: 0.5;
+}
+
+.sep {
+    opacity: 0.3;
+}
+
+.date-cell {
+    white-space: nowrap;
+    opacity: 0.6;
+    font-size: 1.4rem;
+}
+</style>

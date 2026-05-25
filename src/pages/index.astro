@@ -5,247 +5,767 @@ import '../styles/global.css';
 
 import Header from '../components/Header.astro';
 
+import Footer from '../components/Footer.astro';
+
+const API_URL = import.meta.env.PUBLIC_API_URL;
+
+const forwardedFor =
+    Astro.request.headers.get(
+        'x-forwarded-for'
+    );
 ---
-<Header />
 
+<Header
+	description="Track any sticker collection and swap duplicates! Enter a friend's ID, compare your albums instantly, and find out what you can trade without account creation"
+	index={true}
+     share={true}
+    image="/album-stickers-app.jpg"
+/>
 
-    <main class="container">
+<main>
 
-        <h1>
-            Sticker Album Tracker
-        </h1>
+    <!-- HERO -->
 
-        <p>
-            Track your stickers, duplicates and missing cards without creating an account.
-        </p>
+    <section class="hero">
 
-        <div class="cards">
+        <div class="hero-content">
 
-            <!-- OFFICIAL ALBUM -->
+            <span class="hero-badge">
+                Never lose track of your stickers again 
+            </span>
 
-            <button
-                class="album-card"
-                data-type="panini-world-cup-2026"
-                data-name="PANINI FIFA WORLD CUP 2026™"
-                data-total="980"
-            >
+            <h1>
+                Track Your Sticker <br class="hidden md:inline"/>Collection Seamlessly
+            </h1>
 
-                <h2>
-                    PANINI FIFA WORLD CUP 2026™
-                </h2>
+            <p>
 
-                <p>
-                    980 stickers
-                </p>
+                Organize your sticker albums, track duplicates,
+                mark missing stickers and compare collections
+                with friends — without creating an account.
+                No accounts, no passwords—just pure trading fun.
+            </p>
 
-            </button>
+            <div class="hero-actions">
 
-            <!-- CUSTOM ALBUM -->
+                <a
+                    href="#trending-albums"
+                    class="primary-btn btn"
+                >
+                    Start Your Album
+                </a>
 
-            <div class="custom-card">
-
-                <h2>
-                    Create custom album
-                </h2>
-
-                <input
-                    type="text"
-                    id="custom-name"
-                    placeholder="Album name"
-                />
-
-                <input
-                    type="number"
-                    id="custom-total"
-                    placeholder="Total stickers"
-                    min="1"
-                />
-
-                <button id="create-custom">
-                    Create custom album
+                <button
+                    id="open-custom-popup"
+                    class="secondary-btn btn btn-outline"
+                    style="display:none"
+                >
+                    Create Custom Album
                 </button>
 
             </div>
 
         </div>
 
-        <div id="loading">
-            Creating album...
+        <div class="hero-img">
+
+            <img 
+                src="/album-stickers-app.jpg" 
+                alt="Sticker Tracker App Preview" 
+                class="w-full max-w-md md:max-w-full h-auto object-contain"
+                />
+
+            <span>No login required</span>
         </div>
 
-    </main>
+    </section>
 
-</body>
 
-</html>
+<section class="how-to container">
+  <div class="section-header">
+    <h2>How It Works</h2>
+    <p>Get your album up and running in seconds with our zero-friction tracker.</p>
+  </div>
 
-<script>
+  <div class="cols-grid">
+    <div class="step-card">
+      <div class="card-content">
+        <div class="step-number">1.</div>
+        <h3>Create & Secure</h3>
+        <p>
+          Choose from popular preset albums or define your own count. The app instantly generates a public <strong>Album ID</strong> (2 letters & a number) and a <strong>Private Edit Link</strong>. 
+        </p>
+      </div>
+      <div class="info-box">
+       
+        <span>No login required! Bookmark your private link to return and manage your album later.</span>
+      </div>
+    </div>
 
-    //const API_URL = 'http://stickers-api.local/wp-json/stickers/v1';
-    const API_URL = import.meta.env.PUBLIC_API_URL;
+    <div class="step-card">
+      <div class="card-content">
+        <div class="step-number">2.</div>
+        <h3>Manage with Taps</h3>
+        <p>Updating your inventory is incredibly fast and intuitive:</p>
+        <ul class="step-list">
+          <li>
+            <span class="bullet">•</span>
+            <span><strong>1 Tap:</strong> Mark as owned.</span>
+          </li>
+          <li>
+            <span class="bullet">•</span>
+            <span><strong>2+ Taps:</strong> Add duplicates for trading.</span>
+          </li>
+          <li>
+            <span class="bullet">•</span>
+            <span><strong>Hold / Right-Click:</strong> Open advanced options to fix mistakes or enter exact quantities.</span>
+          </li>
+        </ul>
+      </div>
+    </div>
 
-    const loading = document.getElementById('loading');
+    <div class="step-card">
+      <div class="card-content">
+        <div class="step-number">3.</div>
+        <h3>Compare & Swap</h3>
+        <p>
+          Share your missing/duplicate overview directly to social networks and groups. Ready to trade? Scan a friend's <strong>QR code</strong> or enter their <strong>Album ID</strong> to instantly auto-match who needs what.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+
+
+    <!-- TRENDING -->
+
+    <section
+        id="trending-albums"
+        class="trending-section"
+    >
+
+        <div class="section-heading">
+
+            <h2>
+                Choose Your Album
+            </h2>
+
+            <p>
+                Select a popular collection below to jump-start your tracker instantly.
+            </p>
+
+        </div>
+
+        <div
+            class="albums-grid"
+            id="albums-grid"
+        ></div>
+
+    </section>
+
+</main>
+
+<!-- CREATE POPUP -->
+
+<div
+    id="create-popup"
+    class="popup"
+>
+
+    <div class="popup-inner">
+
+        <button
+            class="popup-close"
+            data-close="create-popup"
+        >
+            ×
+        </button>
+
+        <div id="popup-content"></div>
+
+    </div>
+
+</div>
+
+<!-- LOADING -->
+
+<div id="loading">
+    Creating album...
+</div>
+
+<Footer />
+
+<script define:vars={{
+    API_URL,
+    forwardedFor
+}}>
+
+    const loading =
+        document.getElementById('loading');
+
+    let currentAlbum = null;
+
+    /**
+     * FETCH TRENDING ALBUMS
+     */
+    async function loadTrendingAlbums() {
+
+        try {
+
+            const response = await fetch(
+                `${API_URL}/trending-albums`
+            );
+
+            const data = await response.json();
+
+            if (!data.success) {
+                return;
+            }
+
+            renderAlbums(data.albums);
+
+        } catch (error) {
+
+            console.error(error);
+
+        }
+
+    }
+
+    /**
+     * RENDER ALBUMS
+     */
+    function renderAlbums(albums) {
+
+        const grid =
+            document.getElementById(
+                'albums-grid'
+            );
+
+        grid.innerHTML = '';
+
+        albums.forEach(album => {
+
+            grid.innerHTML += `
+
+                <article class="album-card">
+
+                    <div class="album-image">
+
+                        <img
+                            src="${album.image}"
+                            alt="${album.title}"
+                        >
+
+                    </div>
+
+                    <div class="album-content">
+
+                        <h3>
+                            ${album.title}
+                        </h3>
+
+                        <p>
+                            ${album.excerpt || ''}
+                        </p>
+
+                        <div class="album-meta">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-file-image-icon lucide-file-image"><path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><circle cx="10" cy="12" r="2"/><path d="m20 17-1.296-1.296a2.41 2.41 0 0 0-3.408 0L9 22"/></svg>
+                            ${album.total_stickers}
+                            stickers
+
+                        </div>
+
+                        <button
+                            class="create-album-btn btn"
+
+                            data-id="${album.id}"
+
+                            data-title="${album.title}"
+
+                            data-total="${album.total_stickers}"
+                        >
+
+                            Create Album
+
+                        </button>
+
+                    </div>
+
+                </article>
+
+            `;
+
+        });
+
+    }
+
+    /**
+     * OPEN POPUP
+     */
+    document.addEventListener(
+        'click',
+        function (e) {
+
+            const btn =
+                e.target.closest(
+                    '.create-album-btn'
+                );
+
+            if (!btn) {
+                return;
+            }
+
+            currentAlbum = {
+
+                id: btn.dataset.id,
+
+                title: btn.dataset.title,
+
+                total: btn.dataset.total
+
+            };
+
+            openAlbumPopup();
+
+        }
+    );
+
+    /**
+     * CUSTOM ALBUM BUTTON
+     */
+    document.getElementById(
+        'open-custom-popup'
+    ).addEventListener(
+        'click',
+        function () {
+
+            currentAlbum = null;
+
+            openCustomPopup();
+
+        }
+    );
+
+    /**
+     * OFFICIAL ALBUM POPUP
+     */
+    function openAlbumPopup() {
+
+        const popup =
+            document.getElementById(
+                'create-popup'
+            );
+
+        const content =
+            document.getElementById(
+                'popup-content'
+            );
+
+        content.innerHTML = `
+
+            <h2>
+                ${currentAlbum.title}
+            </h2>
+
+            <p class="popup-subtitle">
+
+                ${currentAlbum.total}
+                stickers
+
+            </p>
+
+            <div class="settings-box">
+
+                <label class="fancy-toggle">
+
+                    <input
+                        type="checkbox"
+                        id="default-owned-toggle"
+                    >
+
+                    <span class="toggle-slider"></span>
+
+                    <span class="toggle-label">
+
+                        I already own most stickers
+
+                    </span>
+
+                </label>
+
+                <p id="toggle-text">
+
+                    Enable this if you already own
+                    most stickers.
+
+                </p>
+
+                <p class="settings-warning">
+
+                    Your album will start with all
+                    stickers marked as owned so you
+                    can quickly mark missing ones.
+
+                </p>
+
+            </div>
+
+            <button
+                id="confirm-create"
+                class="primary-btn full-btn btn"
+            >
+
+                Create Album
+
+            </button>
+
+        `;
+
+        popup.style.display = 'flex';
+
+        initToggleText();
+
+        initCreateAlbum();
+
+    }
+
+    /**
+     * CUSTOM POPUP
+     */
+    function openCustomPopup() {
+
+        const popup =
+            document.getElementById(
+                'create-popup'
+            );
+
+        const content =
+            document.getElementById(
+                'popup-content'
+            );
+
+        content.innerHTML = `
+
+            <h2>
+                Create Custom Album
+            </h2>
+
+            <input
+                type="text"
+                id="custom-name"
+                placeholder="Album name"
+            >
+
+            <input
+                type="number"
+                id="custom-total"
+                placeholder="Total stickers"
+                min="1"
+            >
+
+            <button
+                id="create-custom-album"
+                class="primary-btn full-btn"
+            >
+
+                Create Album
+
+            </button>
+
+        `;
+
+        popup.style.display = 'flex';
+
+        initCreateCustomAlbum();
+
+    }
+
+    /**
+     * TOGGLE TEXT
+     */
+    function initToggleText() {
+
+        const toggle =
+            document.getElementById(
+                'default-owned-toggle'
+            );
+
+        const text =
+            document.getElementById(
+                'toggle-text'
+            );
+
+        toggle.addEventListener(
+            'change',
+            function () {
+
+                text.innerHTML =
+                    this.checked
+
+                        ? 'Great for collectors who already filled most of their album.'
+
+                        : 'Perfect if you are just starting your collection.';
+
+            }
+        );
+
+    }
 
     /**
      * CREATE OFFICIAL ALBUM
      */
-    document.querySelectorAll('.album-card').forEach(card => {
+    function initCreateAlbum() {
 
-        card.addEventListener('click', async () => {
+        document.getElementById(
+            'confirm-create'
+        ).addEventListener(
+            'click',
+            async function () {
 
-            const albumType = card.dataset.type;
+                const defaultOwned =
+                    document.getElementById(
+                        'default-owned-toggle'
+                    ).checked ? 1 : 0;
 
-            loading.style.display = 'block';
+                loading.style.display =
+                    'block';
 
-            try {
+                try {
 
-                const response = await fetch(`${API_URL}/create-album`, {
+                    const response =
+                        await fetch(
+                            `${API_URL}/create-album`,
+                            {
 
-                    method: 'POST',
+                                method: 'POST',
 
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
 
-                    body: JSON.stringify({
+                                body: JSON.stringify({
 
-                        album_type: albumType
+                                    album_type: 'official',
 
-                    })
+                                    album_name:
+                                        currentAlbum.title,
 
-                });
+                                    total_stickers:
+                                        currentAlbum.total,
 
-                const data = await response.json();
+                                    wp_album_id:
+                                        currentAlbum.id,
 
-                if (!data.success) {
+                                    default_owned:
+                                        defaultOwned,
 
-                    alert(data.message || 'Error creating album.');
+                                    user_ip:
+                                        forwardedFor
 
-                    return;
+                                })
+
+                            }
+                        );
+
+                    const data =
+                        await response.json();
+
+                    if (!data.success) {
+
+                        alert(
+                            data.message ||
+                            'Error creating album.'
+                        );
+
+                        return;
+
+                    }
+
+                    saveAlbumLocally({
+
+                        album_slug:
+                            data.album_slug,
+
+                        compare_slug:
+                            data.compare_slug,
+
+                        album_name:
+                            currentAlbum.title
+
+                    });
+
+                    window.location.href =
+                        `/a/${data.album_slug}`;
+
+                } catch (error) {
+
+                    console.error(error);
+
+                    alert(
+                        'Something went wrong.'
+                    );
+
+                } finally {
+
+                    loading.style.display =
+                        'none';
+
                 }
 
-                /**
-                 * SAVE ALBUM LOCALLY
-                 */
-                saveAlbumLocally({
-                    album_slug: data.album_slug,
-                    compare_slug: data.compare_slug,
-                    album_name: 'PANINI FIFA WORLD CUP 2026™'
-                });
-
-                /**
-                 * REDIRECT
-                 */
-                window.location.href = `/album/${data.album_slug}`;
-
-            } catch (error) {
-
-                console.error(error);
-
-                alert('Something went wrong.');
-
-            } finally {
-
-                loading.style.display = 'none';
-
             }
+        );
 
-        });
-
-    });
-
-
-
+    }
 
     /**
-     * CREATE CUSTOM ALBUM
+     * CREATE CUSTOM
      */
-    document.getElementById('create-custom')
-        .addEventListener('click', async () => {
+    function initCreateCustomAlbum() {
 
-            const name = document.getElementById('custom-name').value.trim();
+        document.getElementById(
+            'create-custom-album'
+        ).addEventListener(
+            'click',
+            async function () {
 
-            const total = parseInt(
-                document.getElementById('custom-total').value
-            );
+                const name =
+                    document.getElementById(
+                        'custom-name'
+                    ).value.trim();
 
-            if (!name) {
+                const total = parseInt(
+                    document.getElementById(
+                        'custom-total'
+                    ).value
+                );
 
-                alert('Please enter album name.');
+                if (!name) {
 
-                return;
-            }
-
-            if (!total || total <= 0) {
-
-                alert('Please enter valid sticker count.');
-
-                return;
-            }
-
-            loading.style.display = 'block';
-
-            try {
-
-                const response = await fetch(`${API_URL}/create-album`, {
-
-                    method: 'POST',
-
-                    headers: {
-                        'Content-Type': 'application/json'
-                    },
-
-                    body: JSON.stringify({
-
-                        album_type: 'custom',
-
-                        album_name: name,
-
-                        total_stickers: total
-
-                    })
-
-                });
-
-                const data = await response.json();
-
-                if (!data.success) {
-
-                    alert(data.message || 'Error creating album.');
+                    alert(
+                        'Please enter album name.'
+                    );
 
                     return;
+
                 }
 
-                /**
-                 * SAVE LOCALLY
-                 */
-                saveAlbumLocally({
-                    album_slug: data.album_slug,
-                    compare_slug: data.compare_slug,
-                    album_name: name
-                });
+                if (!total || total <= 0) {
 
-                /**
-                 * REDIRECT
-                 */
-                window.location.href = `/album/${data.album_slug}`;
+                    alert(
+                        'Please enter valid sticker count.'
+                    );
 
-            } catch (error) {
+                    return;
 
-                console.error(error);
+                }
 
-                alert('Something went wrong.');
+                loading.style.display =
+                    'block';
 
-            } finally {
+                try {
 
-                loading.style.display = 'none';
+                    const response =
+                        await fetch(
+                            `${API_URL}/create-album`,
+                            {
+
+                                method: 'POST',
+
+                                headers: {
+                                    'Content-Type': 'application/json'
+                                },
+
+                                body: JSON.stringify({
+
+                                    album_type:
+                                        'custom',
+
+                                    album_name:
+                                        name,
+
+                                    total_stickers:
+                                        total,
+
+                                    user_ip:
+                                        forwardedFor
+
+                                })
+
+                            }
+                        );
+
+                    const data =
+                        await response.json();
+
+                    if (!data.success) {
+
+                        alert(
+                            data.message ||
+                            'Error creating album.'
+                        );
+
+                        return;
+
+                    }
+
+                    saveAlbumLocally({
+
+                        album_slug:
+                            data.album_slug,
+
+                        compare_slug:
+                            data.compare_slug,
+
+                        album_name:
+                            name
+
+                    });
+
+                    window.location.href =
+                        `/a/${data.album_slug}`;
+
+                } catch (error) {
+
+                    console.error(error);
+
+                    alert(
+                        'Something went wrong.'
+                    );
+
+                } finally {
+
+                    loading.style.display =
+                        'none';
+
+                }
+
+            }
+        );
+
+    }
+
+    /**
+     * CLOSE POPUP
+     */
+    document.addEventListener(
+        'click',
+        function (e) {
+
+            if (
+                e.target.dataset.close
+            ) {
+
+                document.getElementById(
+                    e.target.dataset.close
+                ).style.display = 'none';
 
             }
 
-        });
-
-
-
+        }
+    );
 
     /**
      * LOCAL STORAGE
@@ -257,16 +777,17 @@ import Header from '../components/Header.astro';
         try {
 
             albums = JSON.parse(
-                localStorage.getItem('my_albums')
+                localStorage.getItem(
+                    'my_albums'
+                )
             ) || [];
 
         } catch (e) {}
 
-        /**
-         * Prevent duplicates
-         */
         const exists = albums.find(
-            item => item.album_slug === album.album_slug
+            item =>
+                item.album_slug ===
+                album.album_slug
         );
 
         if (!exists) {
@@ -282,74 +803,238 @@ import Header from '../components/Header.astro';
 
     }
 
+    loadTrendingAlbums();
+
 </script>
 
 <style>
 
-    body{
-        margin:0;
-        font-family:Arial,sans-serif;
-        background:#f5f5f5;
+
+
+    .hero{
+        padding:100px 20px 70px;
     }
 
-    .container{
-        max-width:1000px;
+    .hero-content{
+        max-width:900px;
         margin:0 auto;
-        padding:40px 20px;
+        text-align:center;
+    }
+
+    .hero-badge{
+        display:inline-block;
+        padding:8px 14px;
+        background:#fff;
+        border-radius:999px;
+        margin-bottom:25px;
+        font-size:14px;
+        box-shadow:0 5px 15px rgba(0,0,0,0.06);
     }
 
     h1{
+        font-size:68px;
+        line-height:1;
+        margin:0 0 25px;
+    }
+
+    .hero p{
+        max-width:760px;
+        margin:0 auto;
+        font-size:20px;
+        line-height:1.7;
+        color:#4b5563;
+    }
+
+    .hero-actions{
+        display:flex;
+        justify-content:center;
+        gap:16px;
+        margin-top:40px;
+        flex-wrap:wrap;
+    }
+
+
+    .trending-section{
+        max-width:1200px;
+        margin:0 auto;
+        padding:0 20px 80px;
+    }
+
+    .section-heading{
+        margin-bottom:35px;
+    }
+
+    .section-heading h2{
+        font-size:42px;
         margin-bottom:10px;
     }
 
-    .cards{
-        display:grid;
-        grid-template-columns:repeat(auto-fit,minmax(300px,1fr));
-        gap:20px;
-        margin-top:40px;
-    }
 
-    .album-card,
-    .custom-card{
-        background:#fff;
-        border-radius:20px;
-        padding:30px;
-        border:none;
-        text-align:left;
-        box-shadow:0 5px 20px rgba(0,0,0,0.08);
-    }
 
     .album-card{
-        cursor:pointer;
-        transition:0.2s;
+        background:#fff;
+        border-radius:24px;
+        overflow:hidden;
+        box-shadow:0 10px 30px rgba(0,0,0,0.08);
     }
 
-    .album-card:hover{
-        transform:translateY(-3px);
-    }
-
-    .custom-card input{
+    .album-image img{
         width:100%;
-        padding:14px;
-        margin-bottom:15px;
-        border-radius:10px;
-        border:1px solid #ccc;
+        height:260px;
+        object-fit:cover;
+        display:block;
+    }
+
+    .album-content{
+        padding:24px;
+    }
+
+    .album-content h3{
+        margin-top:0;
+        margin-bottom:10px;
+    }
+
+    .album-meta{
+        margin-top:18px;
+        margin-bottom:20px;
+        font-weight:700;
+    }
+
+    .create-album-btn{
+        width:100%;
+        border:none;
+        border-radius:14px;
+        padding:16px;
+        cursor:pointer;
+        font-weight:700;
+    }
+
+    .popup{
+        position:fixed;
+        inset:0;
+        background:rgba(0,0,0,0.7);
+        display:none;
+        align-items:center;
+        justify-content:center;
+        padding:20px;
+        z-index:999;
+    }
+
+    .popup-inner{
+        width:100%;
+        max-width:520px;
+        background:#fff;
+        border-radius:24px;
+        padding-top:55px;
+        position:relative;
+    }
+
+
+
+    .popup-subtitle{
+        color:#6b7280;
+        margin-top:-10px;
+        margin-bottom:25px;
+    }
+
+    .settings-box{
+        background:#f8fafc;
+        border:1px solid #e5e7eb;
+        border-radius:18px;
+        padding:20px;
+        margin-bottom:25px;
+    }
+
+    .fancy-toggle{
+        display:flex;
+        align-items:center;
+        gap:14px;
+        cursor:pointer;
+        font-weight:700;
+        margin-bottom:14px;
+    }
+
+    .fancy-toggle input{
+        display:none;
+    }
+
+    .toggle-slider{
+        width:54px;
+        height:30px;
+        border-radius:999px;
+        background:#d1d5db;
+        position:relative;
+        transition:0.25s ease;
+        flex:0 0 auto;
+    }
+
+    .toggle-slider::before{
+        content:"";
+        width:24px;
+        height:24px;
+        border-radius:50%;
+        background:#fff;
+        position:absolute;
+        top:3px;
+        left:3px;
+        transition:0.25s ease;
+        box-shadow:0 2px 8px rgba(0,0,0,0.2);
+    }
+
+    .fancy-toggle input:checked + .toggle-slider{
+        background:#22c55e;
+    }
+
+    .fancy-toggle input:checked + .toggle-slider::before{
+        transform:translateX(24px);
+    }
+
+    .toggle-label{
+        line-height:1.4;
+    }
+
+    .settings-warning{
+        color:#64748b;
+        font-size:14px;
+        line-height:1.6;
+    }
+
+    .full-btn{
+        width:100%;
+    }
+
+    input[type="text"],
+    input[type="number"]{
+        width:100%;
+        padding:16px;
+        border-radius:14px;
+        border:1px solid #d1d5db;
+        margin-bottom:16px;
         box-sizing:border-box;
     }
 
-    .custom-card button{
-        width:100%;
-        padding:14px;
-        border:none;
-        border-radius:10px;
-        cursor:pointer;
-        font-weight:bold;
+    #loading{
+        position:fixed;
+        bottom:30px;
+        right:30px;
+        background:#111827;
+        color:#fff;
+        padding:14px 18px;
+        border-radius:14px;
+        display:none;
+        z-index:9999;
     }
 
-    #loading{
-        display:none;
-        margin-top:30px;
-        font-weight:bold;
+    @media(max-width:768px){
+
+        h1{
+            font-size:46px;
+        }
+
+        .hero p{
+            font-size:18px;
+        }
+
     }
 
 </style>
